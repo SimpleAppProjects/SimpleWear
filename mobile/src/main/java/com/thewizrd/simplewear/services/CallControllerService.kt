@@ -58,6 +58,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.R as androidxRes
 import com.thewizrd.shared_resources.R as sharedRes
 
@@ -185,11 +186,8 @@ class CallControllerService : LifecycleService(), MessageClient.OnMessageReceive
                 if (callActive) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT
             if (callActive) {
                 val micMuted = isMicrophoneMute()
-                val speakerOn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    isSpeakerPhoneEnabled()
-                } else {
-                    false
-                }
+                val speakerOn =
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isSpeakerPhoneEnabled()
 
                 addAction(
                     0,
@@ -354,7 +352,7 @@ class CallControllerService : LifecycleService(), MessageClient.OnMessageReceive
                 if (disconnect) {
                     disconnectJob = scope.launch {
                         // Delay in case service was just started as foreground
-                        delay(1500)
+                        delay(1500.milliseconds)
 
                         if (isActive) {
                             stopSelf()

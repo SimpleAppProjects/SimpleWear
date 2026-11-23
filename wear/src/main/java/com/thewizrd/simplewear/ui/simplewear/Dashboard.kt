@@ -314,7 +314,15 @@ fun Dashboard(
                     WearableHelper.ActionsPath -> {
                         val jsonData =
                             event.data.getString(WearableListenerViewModel.EXTRA_ACTIONDATA)
-                        val action = JSONParser.deserializer(jsonData, Action::class.java)!!
+                        val action = JSONParser.deserializer(jsonData, Action::class.java)
+
+                        if (action?.actionType == null) {
+                            confirmationViewModel.showFailure(
+                                messageResId = R.string.error_actionfailed
+                            )
+                            dashboardViewModel.setActionsClickable(true)
+                            return@collect
+                        }
 
                         dashboardViewModel.cancelTimer(action.actionType)
                         dashboardViewModel.updateButton(ActionButtonViewModel(action))

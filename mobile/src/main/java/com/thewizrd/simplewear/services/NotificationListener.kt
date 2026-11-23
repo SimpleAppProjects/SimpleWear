@@ -59,24 +59,33 @@ class NotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn != null && sbn.isOngoing && sbn.notification.category == Notification.CATEGORY_CALL) {
             val callType = sbn.notification.extras.getInt(Notification.EXTRA_CALL_TYPE, -1)
-            val person = BundleCompat.getParcelable(
-                sbn.notification.extras,
-                Notification.EXTRA_CALL_PERSON,
-                Person::class.java
-            )
             val title = sbn.notification.extras.getString(Notification.EXTRA_TITLE)
+            var callerName: String? = null
+            var callerPhotoIcon: Icon? = null
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching {
+                    val person = BundleCompat.getParcelable(
+                        sbn.notification.extras,
+                        Notification.EXTRA_CALL_PERSON,
+                        Person::class.java
+                    )
+                    callerName = person?.name?.toString()
+                    callerPhotoIcon = person?.icon
+                }
+            }
 
             Logger.debug("NotificationListener", "call notification rec'vd")
             Logger.debug("NotificationListener", "key = ${sbn.key}")
             Logger.debug("NotificationListener", "callType = $callType")
-            Logger.debug("NotificationListener", "person = ${person?.name}")
+            Logger.debug("NotificationListener", "person = $callerName")
             Logger.debug("NotificationListener", "title = $title")
 
             val data = CallNotificationData(
                 key = sbn.key,
                 callType = if (callType >= 0) callType else null,
-                callerName = person?.name?.toString() ?: title,
-                callerPhotoIcon = person?.icon ?: sbn.notification.getLargeIcon(),
+                callerName = callerName ?: title,
+                callerPhotoIcon = callerPhotoIcon ?: sbn.notification.getLargeIcon(),
                 notifWhen = sbn.notification.`when`
             )
 
@@ -92,17 +101,24 @@ class NotificationListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn != null && sbn.isOngoing && sbn.notification.category == Notification.CATEGORY_CALL) {
             val callType = sbn.notification.extras.getInt(Notification.EXTRA_CALL_TYPE, -1)
-            val person = BundleCompat.getParcelable(
-                sbn.notification.extras,
-                Notification.EXTRA_CALL_PERSON,
-                Person::class.java
-            )
             val title = sbn.notification.extras.getString(Notification.EXTRA_TITLE)
+            var callerName: String? = null
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching {
+                    val person = BundleCompat.getParcelable(
+                        sbn.notification.extras,
+                        Notification.EXTRA_CALL_PERSON,
+                        Person::class.java
+                    )
+                    callerName = person?.name?.toString()
+                }
+            }
 
             Logger.debug("NotificationListener", "call notification removed")
             Logger.debug("NotificationListener", "removed key = ${sbn.key}")
             Logger.debug("NotificationListener", "removed callType = $callType")
-            Logger.debug("NotificationListener", "removed person = ${person?.name}")
+            Logger.debug("NotificationListener", "removed person = $callerName")
             Logger.debug("NotificationListener", "removed title = $title")
 
 

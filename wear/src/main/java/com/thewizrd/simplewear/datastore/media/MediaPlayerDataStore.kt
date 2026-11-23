@@ -6,6 +6,7 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
 import com.thewizrd.shared_resources.data.AppItemData
 import com.thewizrd.shared_resources.utils.JSONParser
+import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.shared_resources.utils.stringToBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,7 +18,8 @@ private object MediaDataCacheStateSerializer : Serializer<MediaDataCache> {
         get() = MediaDataCache()
 
     override suspend fun readFrom(input: InputStream): MediaDataCache {
-        return JSONParser.deserializer(input, MediaDataCache::class.java) ?: defaultValue
+        val str = runCatching { input.readBytes().bytesToString() }.getOrNull()
+        return JSONParser.deserializer(str, MediaDataCache::class.java) ?: defaultValue
     }
 
     override suspend fun writeTo(t: MediaDataCache, output: OutputStream) {
@@ -47,7 +49,8 @@ private object AppItemCacheSerializer : Serializer<AppItemData> {
         get() = AppItemData(null, null, null, null)
 
     override suspend fun readFrom(input: InputStream): AppItemData {
-        return JSONParser.deserializer(input, AppItemData::class.java) ?: defaultValue
+        val str = runCatching { input.readBytes().bytesToString() }.getOrNull()
+        return JSONParser.deserializer(str, AppItemData::class.java) ?: defaultValue
     }
 
     override suspend fun writeTo(t: AppItemData, output: OutputStream) {

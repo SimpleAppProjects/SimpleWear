@@ -68,8 +68,10 @@ class InCallManagerService : InCallService() {
     }
 
     override fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
-        availableCallEndpoints.clear()
-        availableCallEndpoints.addAll(availableEndpoints)
+        synchronized(availableCallEndpoints) {
+            availableCallEndpoints.clear()
+            availableCallEndpoints.addAll(availableEndpoints)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -77,7 +79,9 @@ class InCallManagerService : InCallService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             if (enabled) {
                 val speakerEndpoint =
-                    availableCallEndpoints.firstOrNull { it.endpointType == CallEndpoint.TYPE_SPEAKER }
+                    synchronized(availableCallEndpoints) {
+                        availableCallEndpoints.firstOrNull { it.endpointType == CallEndpoint.TYPE_SPEAKER }
+                    }
 
                 if (speakerEndpoint != null) {
                     requestCallEndpointChange(
@@ -89,7 +93,9 @@ class InCallManagerService : InCallService() {
                 }
             } else {
                 val targetEndpoint = previousCallEndpoint
-                    ?: availableCallEndpoints.firstOrNull { it.endpointType == CallEndpoint.TYPE_EARPIECE }
+                    ?: synchronized(availableCallEndpoints) {
+                        availableCallEndpoints.firstOrNull { it.endpointType == CallEndpoint.TYPE_EARPIECE }
+                    }
 
                 if (targetEndpoint != null) {
                     requestCallEndpointChange(
@@ -128,10 +134,12 @@ class InCallManagerService : InCallService() {
     internal fun createAudioState(): CallAudioState? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             currentCallEndpoint?.let { endpoint ->
+                val endpoints =
+                    synchronized(availableCallEndpoints) { availableCallEndpoints.toList() }
                 CallAudioState(
                     isMuted,
                     endpoint.getAudioRoute(),
-                    availableCallEndpoints.map { it.getAudioRoute() }
+                    endpoints.map { it.getAudioRoute() }
                         .reduceOrNull { acc, i -> acc or i } ?: 0
                 )
             }
