@@ -1,9 +1,9 @@
 package com.thewizrd.simplewear.media
 
-import android.graphics.Bitmap
+import com.thewizrd.simplewear.utils.BitmapWrapper
 
 data class MediaItemModel(val id: String) {
-    var icon: Bitmap? = null
+    var icon: BitmapWrapper? = null
     var title: String? = null
     var subTitle: String? = null
 
@@ -23,9 +23,9 @@ data class MediaItemModel(val id: String) {
 
     override fun hashCode(): Int {
         var result = id.hashCode()
-        result = 31 * result + (icon?.hashCode() ?: 0)
-        result = 31 * result + (title?.hashCode() ?: 0)
-        result = 31 * result + (subTitle?.hashCode() ?: 0)
+        result = 31 * result + icon.hashCode()
+        result = 31 * result + title.hashCode()
+        result = 31 * result + subTitle.hashCode()
         return result
     }
 }

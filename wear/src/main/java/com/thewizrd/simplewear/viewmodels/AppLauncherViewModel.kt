@@ -14,12 +14,12 @@ import com.thewizrd.shared_resources.data.AppItemData
 import com.thewizrd.shared_resources.data.AppItemSerializer
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.shared_resources.helpers.WearableHelper
-import com.thewizrd.shared_resources.utils.ImageUtils.toBitmap
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.simplewear.controls.AppItemViewModel
 import com.thewizrd.simplewear.preferences.Settings
+import com.thewizrd.simplewear.utils.wrapBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -123,7 +123,7 @@ class AppLauncherViewModel(app: Application) : WearableListenerViewModel(app) {
                 appLabel = item.label
                 packageName = item.packageName
                 activityName = item.activityName
-                bitmapIcon = item.iconBitmap?.toBitmap()
+                bitmapIcon = item.iconBitmap?.wrapBitmap()
             }
             viewModels.add(model)
         }

@@ -1,7 +1,6 @@
 package com.thewizrd.simplewear.ui.simplewear
 
 import android.content.Intent
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -9,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -111,6 +109,7 @@ import com.thewizrd.simplewear.ui.compose.tools.WearPreviewDevices
 import com.thewizrd.simplewear.ui.navigation.Screen
 import com.thewizrd.simplewear.ui.theme.findActivity
 import com.thewizrd.simplewear.ui.utils.rememberFocusRequester
+import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.CallManagerUiState
 import com.thewizrd.simplewear.viewmodels.CallManagerViewModel
 import com.thewizrd.simplewear.viewmodels.CallUiState
@@ -355,7 +354,6 @@ fun CallManagerUi(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CallManagerUi(
     modifier: Modifier = Modifier,
@@ -390,10 +388,10 @@ private fun CallManagerUi(
         )
         val indicatorState = remember { OneHandedGestureClickIndicatorState() }
 
-        if (uiState.callerBitmap != null) {
+        if (uiState.callerBitmap?.bitmap != null) {
             val colorScheme = MaterialTheme.colorScheme
             Image(
-                bitmap = uiState.callerBitmap.asImageBitmap(),
+                bitmap = uiState.callerBitmap.bitmap.asImageBitmap(),
                 contentDescription = stringResource(R.string.desc_contact_photo),
                 contentScale = ContentScale.Crop,
                 alpha = 0.6f,
@@ -657,7 +655,6 @@ private fun CallManagerUi(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun IncomingCallUi(
     modifier: Modifier = Modifier,
@@ -687,10 +684,10 @@ private fun IncomingCallUi(
     val coroutineScope = rememberCoroutineScope()
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (uiState.callerBitmap != null) {
+        if (uiState.callerBitmap?.bitmap != null) {
             val colorScheme = MaterialTheme.colorScheme
             Image(
-                bitmap = uiState.callerBitmap.asImageBitmap(),
+                bitmap = uiState.callerBitmap.bitmap.asImageBitmap(),
                 contentDescription = stringResource(R.string.desc_contact_photo),
                 contentScale = ContentScale.Crop,
                 alpha = 0.6f,
@@ -872,7 +869,6 @@ private fun NoCallActiveScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @WearPreviewDevices
 @WearPreviewFontScales
 @Composable
@@ -999,7 +995,7 @@ private fun PreviewCallManagerUi() {
         ContextCompat.getDrawable(
             context,
             gmsBaseRes.drawable.common_google_signin_btn_icon_dark_normal
-        )?.toBitmap()
+        )?.toBitmap()?.wrapBitmap()
     }
 
     val uiState = remember {
@@ -1034,7 +1030,7 @@ private fun PreviewIncomingCallUi() {
         ContextCompat.getDrawable(
             context,
             gmsBaseRes.drawable.common_google_signin_btn_icon_dark_normal
-        )?.toBitmap()
+        )?.toBitmap()?.wrapBitmap()
     }
 
     val uiState = remember {

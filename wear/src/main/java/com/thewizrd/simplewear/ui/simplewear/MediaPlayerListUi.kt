@@ -76,6 +76,7 @@ import com.thewizrd.simplewear.ui.components.LoadingContent
 import com.thewizrd.simplewear.ui.compose.tools.WearPreviewDevices
 import com.thewizrd.simplewear.ui.navigation.Screen
 import com.thewizrd.simplewear.ui.theme.findActivity
+import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.ConfirmationData
 import com.thewizrd.simplewear.viewmodels.ConfirmationViewModel
 import com.thewizrd.simplewear.viewmodels.MediaPlayerListUiState
@@ -346,7 +347,7 @@ private fun MediaPlayerListScreen(
                         label = {
                             Text(text = mediaItem.appLabel ?: "")
                         },
-                        icon = mediaItem.bitmapIcon?.let {
+                        icon = mediaItem.bitmapIcon?.bitmap?.let {
                             {
                                 Icon(
                                     modifier = Modifier.requiredSize(ButtonDefaults.IconSize),
@@ -570,6 +571,7 @@ private fun PreviewMediaPlayerListScreen() {
                 packageName = "com.package.${it}"
                 bitmapIcon =
                     ContextCompat.getDrawable(context, sharedRes.drawable.ic_icon)!!.toBitmap()
+                        .wrapBitmap()
             }
         }.toSet()
     }
@@ -616,6 +618,7 @@ private fun PreviewMediaPlayerFilterScreen() {
                 packageName = "com.package.${it}"
                 bitmapIcon =
                     ContextCompat.getDrawable(context, sharedRes.drawable.ic_icon)!!.toBitmap()
+                        .wrapBitmap()
             }
         }.toSet()
     }

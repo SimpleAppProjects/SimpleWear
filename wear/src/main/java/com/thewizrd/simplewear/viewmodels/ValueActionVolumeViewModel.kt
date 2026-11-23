@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalHorologistApi::class)
 class ValueActionVolumeViewModel(context: Context, valueActionViewModel: ValueActionViewModel) :
@@ -47,9 +48,9 @@ private class ValueActionRepository(private val valueActionViewModel: ValueActio
     init {
         valueActionViewModel.viewModelScope.launch(Dispatchers.Default) {
             remoteValueState.collectLatest { state ->
-                delay(1000)
+                delay(1.seconds)
 
-                if (!isActive) return@collectLatest
+                if (!this@launch.isActive) return@collectLatest
 
                 localValueState.emit(state)
             }

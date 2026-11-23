@@ -61,6 +61,7 @@ import com.thewizrd.simplewear.ui.components.HorizontalPagerScreen
 import com.thewizrd.simplewear.ui.components.LoadingContent
 import com.thewizrd.simplewear.ui.compose.tools.WearPreviewDevices
 import com.thewizrd.simplewear.ui.theme.findActivity
+import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.AppLauncherUiState
 import com.thewizrd.simplewear.viewmodels.AppLauncherViewModel
 import com.thewizrd.simplewear.viewmodels.ConfirmationData
@@ -313,7 +314,7 @@ private fun AppLauncherScreen(
                                 Text(text = appItem.appLabel ?: "")
                             },
                             icon = if (uiState.loadAppIcons) {
-                                appItem.bitmapIcon?.let {
+                                appItem.bitmapIcon?.bitmap?.let {
                                     {
                                         Icon(
                                             modifier = Modifier.requiredSize(ButtonDefaults.IconSize),
@@ -410,6 +411,7 @@ private fun PreviewAppLauncherScreen() {
                     packageName = "com.package.${index}"
                     bitmapIcon =
                         ContextCompat.getDrawable(context, sharedRes.drawable.ic_icon)!!.toBitmap()
+                            .wrapBitmap()
                 }
             },
             isLoading = false,

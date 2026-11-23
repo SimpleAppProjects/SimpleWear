@@ -1,11 +1,11 @@
 package com.thewizrd.simplewear.controls
 
-import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
-import java.util.*
+import com.thewizrd.simplewear.utils.BitmapWrapper
+import java.util.Locale
 
 class AppItemViewModel : ViewModel() {
-    var bitmapIcon: Bitmap? = null
+    var bitmapIcon: BitmapWrapper? = null
     var appLabel: String? = null
     var packageName: String? = null
     var activityName: String? = null
@@ -35,10 +35,10 @@ class AppItemViewModel : ViewModel() {
     }
 
     override fun hashCode(): Int {
-        var result = bitmapIcon?.hashCode() ?: 0
-        result = 31 * result + (appLabel?.hashCode() ?: 0)
-        result = 31 * result + (packageName?.hashCode() ?: 0)
-        result = 31 * result + (activityName?.hashCode() ?: 0)
+        var result = bitmapIcon.hashCode()
+        result = 31 * result + appLabel.hashCode()
+        result = 31 * result + packageName.hashCode()
+        result = 31 * result + activityName.hashCode()
         result = 31 * result + appType.hashCode()
         return result
     }

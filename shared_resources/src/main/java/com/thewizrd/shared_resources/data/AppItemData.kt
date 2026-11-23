@@ -29,9 +29,9 @@ data class AppItemData(
     }
 
     override fun hashCode(): Int {
-        var result = label?.hashCode() ?: 0
-        result = 31 * result + (packageName?.hashCode() ?: 0)
-        result = 31 * result + (activityName?.hashCode() ?: 0)
+        var result = label.hashCode()
+        result = 31 * result + packageName.hashCode()
+        result = 31 * result + activityName.hashCode()
         result = 31 * result + (iconBitmap?.contentHashCode() ?: 0)
         return result
     }

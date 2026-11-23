@@ -11,13 +11,13 @@ import com.thewizrd.shared_resources.actions.ActionStatus
 import com.thewizrd.shared_resources.helpers.MediaHelper
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.shared_resources.media.MusicPlayersData
-import com.thewizrd.shared_resources.utils.ImageUtils.toBitmap
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.simplewear.controls.AppItemViewModel
 import com.thewizrd.simplewear.helpers.AppItemComparator
 import com.thewizrd.simplewear.preferences.Settings
+import com.thewizrd.simplewear.utils.wrapBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -247,7 +247,7 @@ class MediaPlayerListViewModel(app: Application) : WearableListenerViewModel(app
                 appLabel = player.label
                 packageName = player.packageName
                 activityName = player.activityName
-                bitmapIcon = player.iconBitmap?.toBitmap()
+                bitmapIcon = player.iconBitmap?.wrapBitmap()
             }
         }
 

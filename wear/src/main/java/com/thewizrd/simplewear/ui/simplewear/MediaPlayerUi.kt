@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -79,6 +79,7 @@ import androidx.wear.compose.material3.ButtonGroup
 import androidx.wear.compose.material3.ButtonGroupDefaults
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.CompactButtonDefaults
 import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
@@ -144,6 +145,7 @@ import com.thewizrd.shared_resources.utils.getSerializableCompat
 import com.thewizrd.simplewear.PhoneSyncActivity
 import com.thewizrd.simplewear.R
 import com.thewizrd.simplewear.controls.AppItemViewModel
+import com.thewizrd.simplewear.media.Media
 import com.thewizrd.simplewear.media.MediaItemModel
 import com.thewizrd.simplewear.media.MediaPageType
 import com.thewizrd.simplewear.media.MediaPlayerUiController
@@ -167,6 +169,7 @@ import com.thewizrd.simplewear.ui.utils.MinContrastOfPrimaryVsBackground
 import com.thewizrd.simplewear.ui.utils.contrastAgainst
 import com.thewizrd.simplewear.ui.utils.rememberDominantColorState
 import com.thewizrd.simplewear.ui.utils.rememberFocusRequester
+import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.ConfirmationData
 import com.thewizrd.simplewear.viewmodels.ConfirmationViewModel
 import com.thewizrd.simplewear.viewmodels.WearableListenerViewModel
@@ -200,47 +203,49 @@ fun MediaPlayerUi(
             mediaPlayerViewModel
         )
     }
-    val uiState by mediaPlayerViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
     val mediaPagerState = remember(uiState) { uiState.pagerState }
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(
         initialPage = 0,
         pageCount = { mediaPagerState.pageCount }
     )
 
-    AmbientAware { ambientStateUpdate ->
+    AmbientAware(
+        lifecycle = lifecycleOwner.lifecycle
+    ) { ambientStateUpdate ->
         val ambientState = remember(ambientStateUpdate) { ambientStateUpdate }
 
-        val keyFunc: (Int) -> MediaPageType = remember(mediaPagerState, ambientState) {
+        val keyFunc: (Int) -> String = remember(mediaPagerState, ambientState) {
             pagerKey@{ pageIdx ->
                 if (ambientState.isAmbient)
-                    return@pagerKey MediaPageType.Player
+                    return@pagerKey MediaPageType.Player.name + "-Ambient"
 
                 if (pageIdx == 1) {
                     if (mediaPagerState.supportsCustomActions) {
-                        return@pagerKey MediaPageType.CustomControls
+                        return@pagerKey MediaPageType.CustomControls.name
                     }
                     if (mediaPagerState.supportsQueue) {
-                        return@pagerKey MediaPageType.Queue
+                        return@pagerKey MediaPageType.Queue.name
                     }
                     if (mediaPagerState.supportsBrowser) {
-                        return@pagerKey MediaPageType.Browser
+                        return@pagerKey MediaPageType.Browser.name
                     }
                 } else if (pageIdx == 2) {
                     if (mediaPagerState.supportsQueue) {
-                        return@pagerKey MediaPageType.Queue
+                        return@pagerKey MediaPageType.Queue.name
                     }
                     if (mediaPagerState.supportsBrowser) {
-                        return@pagerKey MediaPageType.Browser
+                        return@pagerKey MediaPageType.Browser.name
                     }
                 } else if (pageIdx == 3) {
-                    return@pagerKey MediaPageType.Browser
+                    return@pagerKey MediaPageType.Browser.name
                 }
 
-                MediaPageType.Player
+                MediaPageType.Player.name
             }
         }
 
@@ -256,8 +261,8 @@ fun MediaPlayerUi(
             ) { pageIdx ->
                 val key = keyFunc(pageIdx)
 
-                when (key) {
-                    MediaPageType.Player -> {
+                when {
+                    key.startsWith(MediaPageType.Player.name, ignoreCase = true) -> {
                         MediaPlayerControlsPage(
                             mediaPlayerViewModel = mediaPlayerViewModel,
                             volumeViewModel = volumeViewModel,
@@ -266,19 +271,19 @@ fun MediaPlayerUi(
                         )
                     }
 
-                    MediaPageType.CustomControls -> {
+                    key.startsWith(MediaPageType.CustomControls.name, ignoreCase = true) -> {
                         MediaCustomControlsPage(
                             mediaPlayerViewModel = mediaPlayerViewModel
                         )
                     }
 
-                    MediaPageType.Browser -> {
+                    key.startsWith(MediaPageType.Browser.name, ignoreCase = true) -> {
                         MediaBrowserPage(
                             mediaPlayerViewModel = mediaPlayerViewModel
                         )
                     }
 
-                    MediaPageType.Queue -> {
+                    key.startsWith(MediaPageType.Queue.name, ignoreCase = true) -> {
                         MediaQueuePage(
                             mediaPlayerViewModel = mediaPlayerViewModel
                         )
@@ -422,13 +427,14 @@ private fun MediaPlayerControlsPage(
 ) {
     val context = LocalContext.current
 
-    val uiState by mediaPlayerViewModel.uiState.collectAsState()
-    val playerState by mediaPlayerViewModel.playerState.collectAsState()
-    val playbackStateEvent by mediaPlayerViewModel.playbackStateEvent.collectAsState()
+    val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
+    val mediaState by mediaPlayerViewModel.mediaState.collectAsStateWithLifecycle()
+    val playerState by mediaPlayerViewModel.playerState.collectAsStateWithLifecycle()
+    val playbackStateEvent by mediaPlayerViewModel.playbackStateEvent.collectAsStateWithLifecycle()
 
     val playerUiController =
         remember(mediaPlayerViewModel) { MediaPlayerUiController(mediaPlayerViewModel) }
-    val volumeUiState by volumeViewModel.volumeUiState.collectAsState()
+    val volumeUiState by volumeViewModel.volumeUiState.collectAsStateWithLifecycle()
 
     MediaPlayerControlsPage(
         modifier = Modifier
@@ -441,6 +447,7 @@ private fun MediaPlayerControlsPage(
                 )
             ),
         uiState = uiState,
+        mediaState = mediaState,
         playerState = playerState,
         playbackStateEvent = playbackStateEvent,
         volumeUiState = volumeUiState,
@@ -482,6 +489,7 @@ private fun MediaPlayerControlsPage(
 private fun MediaPlayerControlsPage(
     modifier: Modifier = Modifier,
     uiState: MediaPlayerUiState,
+    mediaState: Media = uiState.media,
     playerState: PlayerState = uiState.playerState,
     playbackStateEvent: PlaybackStateEvent = uiState.playerState.toPlaybackStateEvent(),
     volumeUiState: VolumeUiState = VolumeUiState(),
@@ -552,12 +560,12 @@ private fun MediaPlayerControlsPage(
                 PlayerScreen(
                     modifier = modifier,
                     mediaDisplay = {
-                        val mediaUiModel = remember(playerState, uiState.isPlaybackLoading) {
-                            if (!playerState.isEmpty() && !uiState.isPlaybackLoading) {
+                        val mediaUiModel = remember(mediaState, uiState.isPlaybackLoading) {
+                            if (!mediaState.isEmpty() && !uiState.isPlaybackLoading) {
                                 MediaUiModel.Ready(
                                     id = "",
-                                    title = playerState.title ?: "",
-                                    subtitle = playerState.artist ?: ""
+                                    title = mediaState.title ?: "",
+                                    subtitle = mediaState.artist ?: ""
                                 )
                             } else {
                                 MediaUiModel.Loading
@@ -580,21 +588,13 @@ private fun MediaPlayerControlsPage(
                         if (!isAmbient) {
                             CompositionLocalProvider(LocalTimestampProvider provides timestampProvider) {
                                 AnimatedMediaControlButtonsWithOneHandedGestures(
-                                    onPlayButtonClick = {
-                                        playerUiController.play()
-                                    },
-                                    onPauseButtonClick = {
-                                        playerUiController.pause()
-                                    },
+                                    onPlayButtonClick = playerUiController::play,
+                                    onPauseButtonClick = playerUiController::pause,
                                     playPauseButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                     playing = playerState.playbackState == PlaybackState.PLAYING,
-                                    onSeekToPreviousButtonClick = {
-                                        playerUiController.skipToPreviousMedia()
-                                    },
+                                    onSeekToPreviousButtonClick = playerUiController::skipToPreviousMedia,
                                     seekToPreviousButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
-                                    onSeekToNextButtonClick = {
-                                        playerUiController.skipToNextMedia()
-                                    },
+                                    onSeekToNextButtonClick = playerUiController::skipToNextMedia,
                                     seekToNextButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                     trackPositionUiModel = TrackPositionUiModelMapper.map(
                                         playbackStateEvent
@@ -608,28 +608,20 @@ private fun MediaPlayerControlsPage(
                                 ButtonGroupLayoutDefaults.getSideButtonsPadding(isLeftButton = false)
 
                             AmbientMediaControlButtons(
-                                onPlayButtonClick = {
-                                    playerUiController.play()
-                                },
-                                onPauseButtonClick = {
-                                    playerUiController.pause()
-                                },
+                                onPlayButtonClick = playerUiController::play,
+                                onPauseButtonClick = playerUiController::pause,
                                 playPauseButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                 playing = playerState.playbackState == PlaybackState.PLAYING,
                                 leftButton = {
                                     AmbientSeekToPreviousButton(
-                                        onClick = {
-                                            playerUiController.skipToPreviousMedia()
-                                        },
+                                        onClick = playerUiController::skipToPreviousMedia,
                                         buttonPadding = leftButtonPadding,
                                         enabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                     )
                                 },
                                 rightButton = {
                                     AmbientSeekToNextButton(
-                                        onClick = {
-                                            playerUiController.skipToNextMedia()
-                                        },
+                                        onClick = playerUiController::skipToNextMedia,
                                         buttonPadding = rightButtonPadding,
                                         enabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                     )
@@ -647,7 +639,7 @@ private fun MediaPlayerControlsPage(
                                 contentDescription = stringResource(horologistAudioUiRes.string.horologist_volume_screen_volume_down_content_description)
                             ),
                             brandImage = BrandImageData(
-                                bitmap = uiState.mediaPlayerDetails.bitmapIcon,
+                                bitmap = uiState.mediaPlayerDetails.bitmapIcon?.bitmap,
                                 onClick = onOpenPlayerList
                             ),
                             rightButton = SettingsButtonData(
@@ -659,15 +651,22 @@ private fun MediaPlayerControlsPage(
                         )
                     },
                     background = {
+                        val artwork = remember(mediaState.artworkBitmap) {
+                            mediaState.artworkBitmap?.bitmap?.asPaintable()
+                        }
+
                         ArtworkImageBackground(
-                            artwork = playerState.artworkBitmap?.takeUnless { isAmbient }
-                                ?.asPaintable()
+                            artwork = if (!isAmbient) artwork else null
                         )
                     }
                 )
 
                 LaunchedEffect(uiState, uiState.pagerState) {
-                    if (uiState.pagerState.currentPageKey == MediaPageType.Player) {
+                    if (uiState.pagerState.currentPageKey.startsWith(
+                            MediaPageType.Player.name,
+                            ignoreCase = true
+                        )
+                    ) {
                         delay(500.milliseconds)
                         focusRequester.requestFocus()
                     }
@@ -900,7 +899,7 @@ private fun SimpleSettingsButtonsLayout(
                 onClick = leftButton.onClick,
                 imageVector = leftButton.imageVector,
                 contentDescription = leftButton.contentDescription,
-                iconSize = ButtonDefaults.ExtraSmallIconSize,
+                iconSize = CompactButtonDefaults.ExtraSmallIconSize,
                 buttonColors = if (!isAmbient) {
                     SettingsButtonDefaults.buttonColors()
                 } else {
@@ -926,7 +925,7 @@ private fun SimpleSettingsButtonsLayout(
                 onClick = rightButton.onClick,
                 imageVector = rightButton.imageVector,
                 contentDescription = rightButton.contentDescription,
-                iconSize = ButtonDefaults.ExtraSmallIconSize,
+                iconSize = CompactButtonDefaults.ExtraSmallIconSize,
                 buttonColors = if (!isAmbient) {
                     SettingsButtonDefaults.buttonColors()
                 } else {
@@ -973,7 +972,7 @@ private fun RoundSettingsButtonsLayout(
                 imageVector = leftButton.imageVector,
                 contentDescription = leftButton.contentDescription,
                 iconSize = if (isLargeWidth) {
-                    ButtonDefaults.ExtraSmallIconSize
+                    CompactButtonDefaults.ExtraSmallIconSize
                 } else {
                     ButtonDefaults.IconSize
                 },
@@ -1028,9 +1027,9 @@ private fun RoundSettingsButtonsLayout(
                 imageVector = rightButton.imageVector,
                 contentDescription = rightButton.contentDescription,
                 iconSize = if (isLargeWidth) {
-                    ButtonDefaults.ExtraSmallIconSize
+                    CompactButtonDefaults.ExtraSmallIconSize
                 } else {
-                    ButtonDefaults.IconSize
+                    CompactButtonDefaults.SmallIconSize
                 },
                 buttonColors = if (isLargeWidth) {
                     if (!isAmbient) {
@@ -1101,8 +1100,7 @@ private fun MediaCustomControlsPage(
     mediaPlayerViewModel: MediaPlayerViewModel
 ) {
     val context = LocalContext.current
-
-    val uiState by mediaPlayerViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
 
     MediaCustomControlsPage(
         uiState = uiState,
@@ -1176,9 +1174,9 @@ private fun MediaCustomControlsPage(
                         )
                     ) {
                         TextMediaDisplay(
-                            title = uiState.playerState.title ?: "",
-                            subtitle = uiState.playerState.artist ?: "",
-                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.asPaintable()
+                            title = uiState.media.title ?: "",
+                            subtitle = uiState.media.artist ?: "",
+                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.bitmap?.asPaintable()
                         )
                     }
                 }
@@ -1200,7 +1198,7 @@ private fun MediaCustomControlsPage(
                                         },
                                         interactionSource = interactionSource,
                                         content = {
-                                            it.icon?.let { bmp ->
+                                            it.icon?.bitmap?.let { bmp ->
                                                 Icon(
                                                     modifier = Modifier.size(ButtonDefaults.IconSize),
                                                     bitmap = bmp.asImageBitmap(),
@@ -1242,7 +1240,7 @@ private fun MediaCustomControlsPage(
                             { Text(text = it) }
                         },
                         icon = {
-                            item.icon?.let { bmp ->
+                            item.icon?.bitmap?.let { bmp ->
                                 Icon(
                                     modifier = Modifier.size(ButtonDefaults.IconSize),
                                     bitmap = bmp.asImageBitmap(),
@@ -1263,8 +1261,12 @@ private fun MediaCustomControlsPage(
             }
 
             LaunchedEffect(uiState, uiState.pagerState) {
-                if (uiState.pagerState.currentPageKey == MediaPageType.CustomControls) {
-                    delay(500)
+                if (uiState.pagerState.currentPageKey.startsWith(
+                        MediaPageType.CustomControls.name,
+                        ignoreCase = true
+                    )
+                ) {
+                    delay(500.milliseconds)
                     focusRequester.requestFocus()
                 }
             }
@@ -1277,7 +1279,7 @@ private fun MediaBrowserPage(
     mediaPlayerViewModel: MediaPlayerViewModel
 ) {
     val context = LocalContext.current
-    val uiState by mediaPlayerViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
 
     MediaBrowserPage(
         uiState = uiState,
@@ -1333,9 +1335,9 @@ private fun MediaBrowserPage(
                         )
                     ) {
                         TextMediaDisplay(
-                            title = uiState.playerState.title ?: "",
-                            subtitle = uiState.playerState.artist ?: "",
-                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.asPaintable()
+                            title = uiState.media.title ?: "",
+                            subtitle = uiState.media.artist ?: "",
+                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.bitmap?.asPaintable()
                         )
                     }
                 }
@@ -1366,7 +1368,7 @@ private fun MediaBrowserPage(
                                     contentDescription = stringResource(id = R.string.label_back)
                                 )
                             } else {
-                                item.icon?.let { bmp ->
+                                item.icon?.bitmap?.let { bmp ->
                                     Icon(
                                         modifier = Modifier.size(ButtonDefaults.IconSize),
                                         bitmap = bmp.asImageBitmap(),
@@ -1387,8 +1389,12 @@ private fun MediaBrowserPage(
             }
 
             LaunchedEffect(uiState, uiState.pagerState) {
-                if (uiState.pagerState.currentPageKey == MediaPageType.Browser) {
-                    delay(500)
+                if (uiState.pagerState.currentPageKey.startsWith(
+                        MediaPageType.Browser.name,
+                        ignoreCase = true
+                    )
+                ) {
+                    delay(500.milliseconds)
                     focusRequester.requestFocus()
                 }
             }
@@ -1401,7 +1407,7 @@ private fun MediaQueuePage(
     mediaPlayerViewModel: MediaPlayerViewModel
 ) {
     val context = LocalContext.current
-    val uiState by mediaPlayerViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
 
     MediaQueuePage(
         uiState = uiState,
@@ -1465,9 +1471,9 @@ private fun MediaQueuePage(
                         )
                     ) {
                         TextMediaDisplay(
-                            title = uiState.playerState.title ?: "",
-                            subtitle = uiState.playerState.artist ?: "",
-                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.asPaintable()
+                            title = uiState.media.title ?: "",
+                            subtitle = uiState.media.artist ?: "",
+                            titleIcon = uiState.mediaPlayerDetails.bitmapIcon?.bitmap?.asPaintable()
                         )
                     }
                 }
@@ -1484,7 +1490,7 @@ private fun MediaQueuePage(
                         secondaryLabel = item.subTitle?.let {
                             { Text(text = it) }
                         },
-                        icon = item.icon?.let { bmp ->
+                        icon = item.icon?.bitmap?.let { bmp ->
                             {
                                 Image(
                                     modifier = Modifier
@@ -1537,7 +1543,11 @@ private fun MediaQueuePage(
             }
 
             LaunchedEffect(uiState, uiState.pagerState) {
-                if (uiState.pagerState.currentPageKey == MediaPageType.Queue) {
+                if (uiState.pagerState.currentPageKey.startsWith(
+                        MediaPageType.Queue.name,
+                        ignoreCase = true
+                    )
+                ) {
                     delay(500.milliseconds)
                     focusRequester.requestFocus()
                 }
@@ -1565,13 +1575,13 @@ private fun PlayerDynamicTheme(
     }
     DynamicThemePrimaryColorsFromImage(dominantColorState) {
         // Update the dominantColorState with colors coming from the image
-        LaunchedEffect(uiState.playerState.artworkBitmap) {
-            val key = uiState.playerState.key
+        LaunchedEffect(uiState.media.artworkBitmap) {
+            val key = uiState.media.key
 
-            if (uiState.playerState.artworkBitmap != null) {
+            if (uiState.media.artworkBitmap != null) {
                 dominantColorState.updateColorsFromImage(
                     key,
-                    uiState.playerState.artworkBitmap,
+                    uiState.media.artworkBitmap.bitmap,
                     false
                 )
             } else {
@@ -1612,10 +1622,12 @@ private fun PreviewMediaControls() {
         MediaPlayerUiState(
             isPlayerAvailable = true,
             playerState = PlayerState(
-                playbackState = PlaybackState.PLAYING,
+                playbackState = PlaybackState.PLAYING
+            ),
+            media = Media(
                 title = "Title",
                 artist = "Artist",
-                artworkBitmap = background
+                artworkBitmap = background?.wrapBitmap()
             ),
             audioStreamState = AudioStreamState(5, 0, 10, AudioStreamType.MUSIC)
         )
@@ -1643,11 +1655,13 @@ private fun PreviewMediaControlsInAmbientMode() {
         MediaPlayerUiState(
             isPlayerAvailable = true,
             playerState = PlayerState(
-                playbackState = PlaybackState.PLAYING,
+                playbackState = PlaybackState.PLAYING
+            ),
+            media = Media(
                 title = "Title",
                 artist = "Artist",
-                artworkBitmap = background
-            )
+                artworkBitmap = background?.wrapBitmap()
+            ),
         )
     }
 
@@ -1671,25 +1685,27 @@ private fun PreviewCustomControls() {
             isPlayerAvailable = true,
             playerState = PlayerState(
                 playbackState = PlaybackState.PLAYING,
+            ),
+            media = Media(
                 title = "Title",
                 artist = "Artist",
                 artworkBitmap = ContextCompat.getDrawable(
                     context,
                     gmsBaseRes.drawable.common_google_signin_btn_icon_dark_normal
-                )!!
-                    .toBitmap()
+                )!!.toBitmap().wrapBitmap()
             ),
             mediaPlayerDetails = AppItemViewModel().apply {
                 activityName = "Media Player"
                 bitmapIcon =
                     ContextCompat.getDrawable(context, sharedRes.mipmap.ic_launcher_round)!!
-                        .toBitmap()
+                        .toBitmap().wrapBitmap()
             },
             mediaCustomItems = List(5) {
                 MediaItemModel(it.toString()).apply {
                     title = "Item ${it + 1}"
                     icon =
                         ContextCompat.getDrawable(context, sharedRes.drawable.ic_icon)!!.toBitmap()
+                            .wrapBitmap()
                 }
             },
             activeQueueItemId = 0
@@ -1712,19 +1728,20 @@ private fun PreviewMediaQueue() {
             isPlayerAvailable = true,
             playerState = PlayerState(
                 playbackState = PlaybackState.PLAYING,
+            ),
+            media = Media(
                 title = "Title",
                 artist = "Artist",
                 artworkBitmap = ContextCompat.getDrawable(
                     context,
                     gmsBaseRes.drawable.common_google_signin_btn_icon_dark_normal
-                )!!
-                    .toBitmap()
+                )!!.toBitmap().wrapBitmap()
             ),
             mediaPlayerDetails = AppItemViewModel().apply {
                 activityName = "Media Player"
                 bitmapIcon =
                     ContextCompat.getDrawable(context, sharedRes.mipmap.ic_launcher_round)!!
-                        .toBitmap()
+                        .toBitmap().wrapBitmap()
             },
             mediaQueueItems = List(5) {
                 MediaItemModel(it.toString()).apply {
@@ -1732,7 +1749,7 @@ private fun PreviewMediaQueue() {
                     icon = ContextCompat.getDrawable(
                         context,
                         gmsBaseRes.drawable.common_google_signin_btn_icon_dark_normal
-                    )!!.toBitmap()
+                    )!!.toBitmap().wrapBitmap()
                 }
             },
             activeQueueItemId = 0

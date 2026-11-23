@@ -3,7 +3,6 @@
 package com.thewizrd.simplewear.media
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.wearable.ChannelClient.Channel
@@ -24,7 +23,6 @@ import com.thewizrd.shared_resources.media.MediaPlayerState
 import com.thewizrd.shared_resources.media.PlaybackState
 import com.thewizrd.shared_resources.media.PositionState
 import com.thewizrd.shared_resources.media.QueueItems
-import com.thewizrd.shared_resources.utils.ImageUtils.toBitmap
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.shared_resources.utils.booleanToBytes
@@ -32,6 +30,8 @@ import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.shared_resources.utils.intToBytes
 import com.thewizrd.shared_resources.utils.stringToBytes
 import com.thewizrd.simplewear.controls.AppItemViewModel
+import com.thewizrd.simplewear.utils.BitmapWrapper
+import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.WearableEvent
 import com.thewizrd.simplewear.viewmodels.WearableListenerViewModel
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +57,7 @@ data class MediaPlayerUiState(
     // Auto-launch
     val isAutoLaunch: Boolean = false,
     // Controls
+    val media: Media = Media(),
     val playerState: PlayerState = PlayerState(),
     // Custom Controls
     val mediaCustomItems: List<MediaItemModel> = emptyList(),
@@ -78,23 +79,26 @@ enum class MediaPageType(val value: Int) {
     }
 }
 
-data class PlayerState(
-    val playbackState: PlaybackState = PlaybackState.NONE,
+data class Media(
     val title: String? = null,
     val artist: String? = null,
-    val artworkBitmap: Bitmap? = null,
-    val positionState: PositionState? = null
+    val artworkBitmap: BitmapWrapper? = null,
 ) {
     fun isEmpty(): Boolean = title.isNullOrEmpty() && artist.isNullOrEmpty()
 
     val key = "${title}|${artist}"
 }
 
+data class PlayerState(
+    val playbackState: PlaybackState = PlaybackState.NONE,
+    val positionState: PositionState? = null
+)
+
 data class MediaPagerState(
     val supportsBrowser: Boolean = false,
     val supportsCustomActions: Boolean = false,
     val supportsQueue: Boolean = false,
-    val currentPageKey: MediaPageType = MediaPageType.Player
+    val currentPageKey: String = MediaPageType.Player.name
 ) {
     val pageCount: Int
         get() {
@@ -123,11 +127,25 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
         viewModelState.value.playerState
     )
 
+    val mediaState = viewModelState.map { it.media }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        viewModelState.value.media
+    )
+
     @OptIn(ExperimentalHorologistApi::class)
     val playbackStateEvent = viewModelState.map { it.playerState.toPlaybackStateEvent() }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
         PlaybackStateEvent.INITIAL
+    )
+
+    val connectionStatus = viewModelState.map {
+        it.connectionStatus == WearConnectionStatus.CONNECTED
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        false
     )
 
     private val channelCallback = object : ChannelCallback() {
@@ -353,7 +371,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
                                 appLabel = appInfo?.label
                                 packageName = appInfo?.packageName
                                 activityName = appInfo?.activityName
-                                bitmapIcon = appInfo?.iconBitmap?.toBitmap()
+                                bitmapIcon = appInfo?.iconBitmap?.wrapBitmap()
                             }
                         )
                     }
@@ -495,9 +513,11 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
                 it.copy(
                     playerState = it.playerState.copy(
                         playbackState = playbackState,
-                        title = title,
-                        artist = artist,
                         positionState = positionState
+                    ),
+                    media = it.media.copy(
+                        title = title,
+                        artist = artist
                     ),
                     isLoading = false,
                     isPlaybackLoading = playbackState == PlaybackState.LOADING
@@ -515,11 +535,11 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
     }
 
     private suspend fun updatePlayerArtwork(artworkBytes: ByteArray?) {
-        val artworkBitmap = artworkBytes?.toBitmap()
+        val artworkBitmap = artworkBytes.wrapBitmap()
 
         viewModelState.update {
             it.copy(
-                playerState = it.playerState.copy(
+                media = it.media.copy(
                     artworkBitmap = artworkBitmap
                 )
             )
@@ -584,7 +604,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
         val mediaItems = customControls?.actions?.map { action ->
             MediaItemModel(action.action).apply {
                 title = action.title
-                icon = action.icon?.toBitmap()
+                icon = action.icon?.wrapBitmap()
             }
         }
 
@@ -614,7 +634,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
 
         for (item in items) {
             mediaItems.add(MediaItemModel(item.mediaId).apply {
-                this.icon = item.icon?.toBitmap()
+                this.icon = item.icon?.wrapBitmap()
                 this.title = item.title
             })
         }
@@ -646,7 +666,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
     private suspend fun updateQueueItems(queueItems: QueueItems?) {
         val mediaQueueItems = queueItems?.queueItems?.map { item ->
             MediaItemModel(item.queueId.toString()).apply {
-                this.icon = item.icon?.toBitmap()
+                this.icon = item.icon?.wrapBitmap()
                 this.title = item.title
                 this.subTitle = item.subTitle
             }
@@ -668,7 +688,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
         requestMediaAction(MediaHelper.MediaQueueItemsClickPath, itemId.stringToBytes())
     }
 
-    fun updateCurrentPage(pageType: MediaPageType) {
+    fun updateCurrentPage(pageType: String) {
         viewModelState.update {
             it.copy(
                 pagerState = it.pagerState.copy(

@@ -1,7 +1,6 @@
 package com.thewizrd.simplewear.viewmodels
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.telephony.TelephonyManager
 import androidx.lifecycle.viewModelScope
@@ -11,12 +10,13 @@ import com.thewizrd.shared_resources.data.CallState
 import com.thewizrd.shared_resources.helpers.InCallUIHelper
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.shared_resources.helpers.WearableHelper
-import com.thewizrd.shared_resources.utils.ImageUtils.toBitmap
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.booleanToBytes
 import com.thewizrd.shared_resources.utils.bytesToBool
 import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.shared_resources.utils.charToBytes
+import com.thewizrd.simplewear.utils.BitmapWrapper
+import com.thewizrd.simplewear.utils.wrapBitmap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -32,7 +32,7 @@ data class CallManagerUiState(
 
     // InCallUi
     val callerName: String? = null,
-    val callerBitmap: Bitmap? = null,
+    val callerBitmap: BitmapWrapper? = null,
     val callStartTime: Long = -1L,
     val supportsSpeaker: Boolean = false,
     val canSendDTMFKeys: Boolean = false,
@@ -158,7 +158,7 @@ class CallManagerViewModel(app: Application) : WearableListenerViewModel(app) {
     private suspend fun updateCallUI(callState: CallState?) {
         val callActive = callState?.callActive ?: false
         val callerName = callState?.callerName
-        val callerBmp = callState?.callerBitmap?.toBitmap()
+        val callerBmp = callState?.callerBitmap?.wrapBitmap()
         val callStartTime = callState?.callStartTime ?: -1L
         val inCallFeatures = callState?.supportedFeatures ?: 0
         val supportsSpeakerToggle =
