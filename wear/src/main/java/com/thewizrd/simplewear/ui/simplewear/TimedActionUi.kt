@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -106,11 +106,11 @@ fun TimedActionUi(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val timedActionUiViewModel = activityViewModel<TimedActionUiViewModel>()
-    val uiState by timedActionUiViewModel.uiState.collectAsState()
-    val actions by timedActionUiViewModel.actions.collectAsState(initial = emptyList())
+    val uiState by timedActionUiViewModel.uiState.collectAsStateWithLifecycle()
+    val actions by timedActionUiViewModel.actions.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     LoadingContent(
         empty = actions.isEmpty(),
@@ -414,7 +414,7 @@ fun TimedActionDetailUi(
     val timedActionUiViewModel = activityViewModel<TimedActionUiViewModel>()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     TimedActionDetailUi(
         modifier = modifier,

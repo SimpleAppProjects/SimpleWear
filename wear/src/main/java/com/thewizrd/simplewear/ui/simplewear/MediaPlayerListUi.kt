@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -95,10 +95,10 @@ fun MediaPlayerListUi(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val mediaPlayerListViewModel = viewModel<MediaPlayerListViewModel>()
-    val uiState by mediaPlayerListViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerListViewModel.uiState.collectAsStateWithLifecycle()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(
         initialPage = 0,
@@ -237,7 +237,7 @@ private fun MediaPlayerListScreen(
     navController: NavController
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val uiState by mediaPlayerListViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerListViewModel.uiState.collectAsStateWithLifecycle()
 
     MediaPlayerListScreen(
         uiState = uiState,
@@ -376,7 +376,7 @@ private fun MediaPlayerListScreen(
 private fun MediaPlayerListSettings(
     mediaPlayerListViewModel: MediaPlayerListViewModel
 ) {
-    val uiState by mediaPlayerListViewModel.uiState.collectAsState()
+    val uiState by mediaPlayerListViewModel.uiState.collectAsStateWithLifecycle()
 
     MediaPlayerListSettings(
         uiState = uiState,

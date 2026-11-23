@@ -9,7 +9,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
@@ -74,7 +74,7 @@ fun ValueActionScreen(
     }
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     ScreenScaffold { contentPadding ->
         ValueActionScreen(
@@ -224,8 +224,8 @@ fun ValueActionScreen(
     valueActionViewModel: ValueActionViewModel,
     volumeViewModel: ValueActionVolumeViewModel
 ) {
-    val uiState by valueActionViewModel.uiState.collectAsState()
-    val progressUiState by volumeViewModel.volumeUiState.collectAsState()
+    val uiState by valueActionViewModel.uiState.collectAsStateWithLifecycle()
+    val progressUiState by volumeViewModel.volumeUiState.collectAsStateWithLifecycle()
 
     ValueActionScreen(
         modifier = modifier

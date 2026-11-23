@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.PermissionChecker
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.withStarted
@@ -90,7 +90,7 @@ fun Dashboard(
     val dashboardViewModel = viewModel<DashboardViewModel>()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     val scrollState = rememberScrollState()
     var stateRefreshed by remember { mutableStateOf(false) }

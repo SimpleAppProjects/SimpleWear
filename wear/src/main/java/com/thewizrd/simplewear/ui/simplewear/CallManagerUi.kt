@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.SpeakerPhone
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -136,16 +136,16 @@ fun CallManagerUi(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val callManagerViewModel = viewModel<CallManagerViewModel>()
-    val uiState by callManagerViewModel.uiState.collectAsState()
+    val uiState by callManagerViewModel.uiState.collectAsStateWithLifecycle()
 
     val valueActionViewModel = viewModel<ValueActionViewModel>()
     val volumeViewModel = remember(context, valueActionViewModel) {
         ValueActionVolumeViewModel(context, valueActionViewModel)
     }
-    val volumeUiState by volumeViewModel.volumeUiState.collectAsState()
+    val volumeUiState by volumeViewModel.volumeUiState.collectAsStateWithLifecycle()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     ScreenScaffold(
         modifier = modifier,
@@ -288,8 +288,8 @@ fun CallManagerUi(
     volumeViewModel: ValueActionVolumeViewModel,
     navController: NavController
 ) {
-    val uiState by callManagerViewModel.uiState.collectAsState()
-    val volumeUiState by volumeViewModel.volumeUiState.collectAsState()
+    val uiState by callManagerViewModel.uiState.collectAsStateWithLifecycle()
+    val volumeUiState by volumeViewModel.volumeUiState.collectAsStateWithLifecycle()
 
     var showKeyPadUi by remember { mutableStateOf(false) }
 

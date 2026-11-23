@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -80,6 +80,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import com.thewizrd.shared_resources.R as sharedRes
 
 @Composable
@@ -95,7 +96,7 @@ fun TimedActionSetupUi(
     val timedActionUiViewModel = activityViewModel<TimedActionUiViewModel>()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     TimedActionSetupUi(
         modifier = modifier,
@@ -106,7 +107,7 @@ fun TimedActionSetupUi(
 
             timedActionUiViewModel.requestAddAction(timedAction)
             compositionScope.launch {
-                delay(15000)
+                delay(15.seconds)
                 if (isActive) {
                     lifecycleOwner.lifecycleScope.launch {
                         confirmationViewModel.showFailure()

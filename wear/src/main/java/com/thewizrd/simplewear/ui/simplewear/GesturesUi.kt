@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -104,10 +104,10 @@ fun GesturesUi(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val gestureUiViewModel = activityViewModel<GestureUiViewModel>()
-    val uiState by gestureUiViewModel.uiState.collectAsState()
+    val uiState by gestureUiViewModel.uiState.collectAsStateWithLifecycle()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState {
         if (uiState.actionState.accessibilityEnabled && uiState.actionState.keyEventSupported) 2 else 1

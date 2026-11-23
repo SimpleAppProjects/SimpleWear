@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,6 +26,7 @@ import androidx.compose.ui.util.fastAll
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -79,10 +79,10 @@ fun AppLauncherScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val appLauncherViewModel = viewModel<AppLauncherViewModel>()
-    val uiState by appLauncherViewModel.uiState.collectAsState()
+    val uiState by appLauncherViewModel.uiState.collectAsStateWithLifecycle()
 
     val confirmationViewModel = viewModel<ConfirmationViewModel>()
-    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsState()
+    val confirmationData by confirmationViewModel.confirmationEventsFlow.collectAsStateWithLifecycle()
 
     val pagerState = rememberPagerState(
         initialPage = 0,
@@ -210,7 +210,7 @@ fun AppLauncherScreen(
 private fun AppLauncherScreen(
     appLauncherViewModel: AppLauncherViewModel
 ) {
-    val uiState by appLauncherViewModel.uiState.collectAsState()
+    val uiState by appLauncherViewModel.uiState.collectAsStateWithLifecycle()
 
     AppLauncherScreen(
         uiState = uiState,
@@ -342,7 +342,7 @@ private fun AppLauncherScreen(
 private fun AppLauncherSettings(
     appLauncherViewModel: AppLauncherViewModel
 ) {
-    val uiState by appLauncherViewModel.uiState.collectAsState()
+    val uiState by appLauncherViewModel.uiState.collectAsStateWithLifecycle()
 
     AppLauncherSettings(
         uiState = uiState,

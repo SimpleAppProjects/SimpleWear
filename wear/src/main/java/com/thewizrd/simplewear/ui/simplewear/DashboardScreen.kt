@@ -31,7 +31,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
@@ -94,6 +94,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 import com.thewizrd.shared_resources.R as sharedRes
 
 @Composable
@@ -107,7 +108,7 @@ fun DashboardScreen(
 
     var refreshing by remember { mutableStateOf(false) }
 
-    val uiState by dashboardViewModel.uiState.collectAsState()
+    val uiState by dashboardViewModel.uiState.collectAsStateWithLifecycle()
 
     DashboardScreen(
         modifier = modifier,
@@ -116,7 +117,7 @@ fun DashboardScreen(
             refreshing = true
             lifecycleOwner.lifecycleScope.launch {
                 dashboardViewModel.requestUpdate()
-                delay(1000)
+                delay(1.seconds)
                 refreshing = false
             }
         },
