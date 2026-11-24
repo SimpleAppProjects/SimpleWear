@@ -68,6 +68,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -107,8 +109,6 @@ import com.google.android.horologist.audio.ui.material3.VolumeLevelIndicator
 import com.google.android.horologist.audio.ui.material3.components.actions.SettingsButton
 import com.google.android.horologist.audio.ui.material3.components.actions.SettingsButtonDefaults
 import com.google.android.horologist.audio.ui.material3.volumeRotaryBehavior
-import com.google.android.horologist.compose.ambient.AmbientAware
-import com.google.android.horologist.compose.ambient.AmbientState
 import com.google.android.horologist.compose.layout.ColumnItemType
 import com.google.android.horologist.compose.layout.rememberResponsiveColumnPadding
 import com.google.android.horologist.images.base.paintable.BitmapPaintable.Companion.asPaintable
@@ -157,6 +157,8 @@ import com.thewizrd.simplewear.media.PlayerState
 import com.thewizrd.simplewear.media.PlayerUiController
 import com.thewizrd.simplewear.media.toPlaybackStateEvent
 import com.thewizrd.simplewear.ui.ambient.ambientMode
+import com.thewizrd.simplewear.ui.ambient.isAmbient
+import com.thewizrd.simplewear.ui.ambient.isInteractive
 import com.thewizrd.simplewear.ui.components.ConfirmationOverlay
 import com.thewizrd.simplewear.ui.components.HorizontalPagerScreen
 import com.thewizrd.simplewear.ui.components.LoadingContent
@@ -194,8 +196,9 @@ fun MediaPlayerUi(
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
-
     val lifecycleOwner = LocalLifecycleOwner.current
+    val ambientMode = LocalAmbientModeManager.current?.currentAmbientMode
+
     val mediaPlayerViewModel = activityViewModel<MediaPlayerViewModel>()
     val volumeViewModel = remember(context, mediaPlayerViewModel) {
         MediaVolumeViewModel(
@@ -214,97 +217,90 @@ fun MediaPlayerUi(
         pageCount = { mediaPagerState.pageCount }
     )
 
-    AmbientAware(
-        lifecycle = lifecycleOwner.lifecycle
-    ) { ambientStateUpdate ->
-        val ambientState = remember(ambientStateUpdate) { ambientStateUpdate }
+    val keyFunc: (Int) -> String = remember(mediaPagerState, ambientMode) {
+        pagerKey@{ pageIdx ->
+            if (ambientMode.isAmbient)
+                return@pagerKey MediaPageType.Player.name + "-Ambient"
 
-        val keyFunc: (Int) -> String = remember(mediaPagerState, ambientState) {
-            pagerKey@{ pageIdx ->
-                if (ambientState.isAmbient)
-                    return@pagerKey MediaPageType.Player.name + "-Ambient"
-
-                if (pageIdx == 1) {
-                    if (mediaPagerState.supportsCustomActions) {
-                        return@pagerKey MediaPageType.CustomControls.name
-                    }
-                    if (mediaPagerState.supportsQueue) {
-                        return@pagerKey MediaPageType.Queue.name
-                    }
-                    if (mediaPagerState.supportsBrowser) {
-                        return@pagerKey MediaPageType.Browser.name
-                    }
-                } else if (pageIdx == 2) {
-                    if (mediaPagerState.supportsQueue) {
-                        return@pagerKey MediaPageType.Queue.name
-                    }
-                    if (mediaPagerState.supportsBrowser) {
-                        return@pagerKey MediaPageType.Browser.name
-                    }
-                } else if (pageIdx == 3) {
+            if (pageIdx == 1) {
+                if (mediaPagerState.supportsCustomActions) {
+                    return@pagerKey MediaPageType.CustomControls.name
+                }
+                if (mediaPagerState.supportsQueue) {
+                    return@pagerKey MediaPageType.Queue.name
+                }
+                if (mediaPagerState.supportsBrowser) {
                     return@pagerKey MediaPageType.Browser.name
                 }
-
-                MediaPageType.Player.name
-            }
-        }
-
-        PlayerDynamicTheme(
-            uiState = uiState
-        ) {
-            HorizontalPagerScreen(
-                modifier = modifier,
-                pagerState = pagerState,
-                hidePagerIndicator = ambientState.isAmbient || uiState.isLoading || !uiState.isPlayerAvailable,
-                pagerKey = keyFunc,
-                pagerIndicatorBackgroundColor = PageIndicatorDefaults.backgroundColor.copy(alpha = 0.5f)
-            ) { pageIdx ->
-                val key = keyFunc(pageIdx)
-
-                when {
-                    key.startsWith(MediaPageType.Player.name, ignoreCase = true) -> {
-                        MediaPlayerControlsPage(
-                            mediaPlayerViewModel = mediaPlayerViewModel,
-                            volumeViewModel = volumeViewModel,
-                            navController = navController,
-                            ambientState = ambientState
-                        )
-                    }
-
-                    key.startsWith(MediaPageType.CustomControls.name, ignoreCase = true) -> {
-                        MediaCustomControlsPage(
-                            mediaPlayerViewModel = mediaPlayerViewModel
-                        )
-                    }
-
-                    key.startsWith(MediaPageType.Browser.name, ignoreCase = true) -> {
-                        MediaBrowserPage(
-                            mediaPlayerViewModel = mediaPlayerViewModel
-                        )
-                    }
-
-                    key.startsWith(MediaPageType.Queue.name, ignoreCase = true) -> {
-                        MediaQueuePage(
-                            mediaPlayerViewModel = mediaPlayerViewModel
-                        )
-                    }
+            } else if (pageIdx == 2) {
+                if (mediaPagerState.supportsQueue) {
+                    return@pagerKey MediaPageType.Queue.name
                 }
-
-                LaunchedEffect(pagerState, pagerState.targetPage, pagerState.currentPage) {
-                    val targetPageKey = keyFunc(pagerState.targetPage)
-                    if (mediaPagerState.currentPageKey != targetPageKey) {
-                        mediaPlayerViewModel.updateCurrentPage(targetPageKey)
-                    }
+                if (mediaPagerState.supportsBrowser) {
+                    return@pagerKey MediaPageType.Browser.name
                 }
+            } else if (pageIdx == 3) {
+                return@pagerKey MediaPageType.Browser.name
             }
-        }
 
-        ConfirmationOverlay(
-            confirmationData = confirmationData,
-            onTimeout = { confirmationViewModel.clearFlow() },
-            showDialog = ambientState.isInteractive && confirmationData != null
-        )
+            MediaPageType.Player.name
+        }
     }
+
+    PlayerDynamicTheme(
+        uiState = uiState
+    ) {
+        HorizontalPagerScreen(
+            modifier = modifier,
+            pagerState = pagerState,
+            hidePagerIndicator = ambientMode.isAmbient || uiState.isLoading || !uiState.isPlayerAvailable,
+            pagerKey = keyFunc,
+            pagerIndicatorBackgroundColor = PageIndicatorDefaults.backgroundColor.copy(alpha = 0.5f)
+        ) { pageIdx ->
+            val key = keyFunc(pageIdx)
+
+            when {
+                key.startsWith(MediaPageType.Player.name, ignoreCase = true) -> {
+                    MediaPlayerControlsPage(
+                        mediaPlayerViewModel = mediaPlayerViewModel,
+                        volumeViewModel = volumeViewModel,
+                        navController = navController
+                    )
+                }
+
+                key.startsWith(MediaPageType.CustomControls.name, ignoreCase = true) -> {
+                    MediaCustomControlsPage(
+                        mediaPlayerViewModel = mediaPlayerViewModel
+                    )
+                }
+
+                key.startsWith(MediaPageType.Browser.name, ignoreCase = true) -> {
+                    MediaBrowserPage(
+                        mediaPlayerViewModel = mediaPlayerViewModel
+                    )
+                }
+
+                key.startsWith(MediaPageType.Queue.name, ignoreCase = true) -> {
+                    MediaQueuePage(
+                        mediaPlayerViewModel = mediaPlayerViewModel
+                    )
+                }
+            }
+
+            LaunchedEffect(pagerState, pagerState.targetPage, pagerState.currentPage) {
+                val targetPageKey = keyFunc(pagerState.targetPage)
+                if (mediaPagerState.currentPageKey != targetPageKey) {
+                    mediaPlayerViewModel.updateCurrentPage(targetPageKey)
+                }
+            }
+        }
+    }
+
+    ConfirmationOverlay(
+        confirmationData = confirmationData,
+        onTimeout = { confirmationViewModel.clearFlow() },
+        showDialog = ambientMode.isInteractive && confirmationData != null
+    )
 
     LaunchedEffect(context) {
         mediaPlayerViewModel.initActivityContext(activity)
@@ -422,10 +418,10 @@ private fun MediaPlayerControlsPage(
     mediaPlayerViewModel: MediaPlayerViewModel,
     volumeViewModel: VolumeViewModel,
     navController: NavController,
-    ambientState: AmbientState,
     focusRequester: FocusRequester = rememberFocusRequester()
 ) {
     val context = LocalContext.current
+    val ambientMode = LocalAmbientModeManager.current?.currentAmbientMode
 
     val uiState by mediaPlayerViewModel.uiState.collectAsStateWithLifecycle()
     val mediaState by mediaPlayerViewModel.mediaState.collectAsStateWithLifecycle()
@@ -438,7 +434,7 @@ private fun MediaPlayerControlsPage(
 
     MediaPlayerControlsPage(
         modifier = Modifier
-            .ambientMode(ambientState)
+            .ambientMode()
             .rotaryScrollable(
                 focusRequester = focusRequester,
                 behavior = volumeRotaryBehavior(
@@ -451,7 +447,7 @@ private fun MediaPlayerControlsPage(
         playerState = playerState,
         playbackStateEvent = playbackStateEvent,
         volumeUiState = volumeUiState,
-        ambientState = ambientState,
+        ambientMode = ambientMode,
         onRefresh = {
             mediaPlayerViewModel.refreshStatus()
         },
@@ -493,7 +489,7 @@ private fun MediaPlayerControlsPage(
     playerState: PlayerState = uiState.playerState,
     playbackStateEvent: PlaybackStateEvent = uiState.playerState.toPlaybackStateEvent(),
     volumeUiState: VolumeUiState = VolumeUiState(),
-    ambientState: AmbientState = AmbientState.Interactive,
+    ambientMode: AmbientMode? = AmbientMode.Interactive,
     onRefresh: () -> Unit = {},
     onOpenPlayerList: () -> Unit = {},
     onOpenVolume: () -> Unit = {},
@@ -503,8 +499,6 @@ private fun MediaPlayerControlsPage(
     displayVolumeIndicatorEvents: Flow<Unit> = emptyFlow(),
     focusRequester: FocusRequester = rememberFocusRequester()
 ) {
-    val isAmbient = remember(ambientState) { ambientState.isAmbient }
-
     // Progress
     val timestampProvider = remember { TimestampProvider { System.currentTimeMillis() } }
 
@@ -518,7 +512,7 @@ private fun MediaPlayerControlsPage(
         }
     ) { contentPadding ->
         LoadingContent(
-            empty = !uiState.isPlayerAvailable && !isAmbient,
+            empty = !uiState.isPlayerAvailable && ambientMode.isInteractive,
             emptyContent = {
                 Box(
                     modifier = Modifier
@@ -551,7 +545,7 @@ private fun MediaPlayerControlsPage(
                     }
                 }
             },
-            loading = uiState.isLoading && !isAmbient
+            loading = uiState.isLoading && ambientMode.isInteractive
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -572,7 +566,7 @@ private fun MediaPlayerControlsPage(
                             }
                         }
 
-                        if (!isAmbient) {
+                        if (ambientMode.isInteractive) {
                             AnimatedMediaInfoDisplay(
                                 media = mediaUiModel,
                                 loading = uiState.isPlaybackLoading
@@ -585,7 +579,7 @@ private fun MediaPlayerControlsPage(
                         }
                     },
                     controlButtons = {
-                        if (!isAmbient) {
+                        if (ambientMode.isInteractive) {
                             CompositionLocalProvider(LocalTimestampProvider provides timestampProvider) {
                                 AnimatedMediaControlButtonsWithOneHandedGestures(
                                     onPlayButtonClick = playerUiController::play,
@@ -632,7 +626,7 @@ private fun MediaPlayerControlsPage(
                     buttons = {
                         SettingsButtonsLayout(
                             modifier = Modifier.fillMaxSize(),
-                            isAmbient = isAmbient,
+                            isAmbient = ambientMode.isAmbient,
                             leftButton = SettingsButtonData(
                                 onClick = onVolumeDown,
                                 imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_baseline_volume_down_24),
@@ -656,7 +650,7 @@ private fun MediaPlayerControlsPage(
                         }
 
                         ArtworkImageBackground(
-                            artwork = if (!isAmbient) artwork else null
+                            artwork = if (ambientMode.isInteractive) artwork else null
                         )
                     }
                 )
@@ -1667,9 +1661,9 @@ private fun PreviewMediaControlsInAmbientMode() {
 
     MediaPlayerControlsPage(
         uiState = uiState,
-        ambientState = AmbientState.Ambient(
-            burnInProtectionRequired = true,
-            deviceHasLowBitAmbient = true
+        ambientMode = AmbientMode.Ambient(
+            isBurnInProtectionRequired = true,
+            isLowBitAmbientSupported = true
         )
     )
 }

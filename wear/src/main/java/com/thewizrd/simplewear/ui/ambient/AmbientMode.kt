@@ -12,8 +12,15 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.withSaveLayer
-import com.google.android.horologist.compose.ambient.AmbientState
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
 import kotlin.random.Random
+
+val AmbientMode?.isAmbient: Boolean
+    get() = this is AmbientMode.Ambient
+
+val AmbientMode?.isInteractive: Boolean
+    get() = !isAmbient
 
 /**
  * Number of pixels to offset the content rendered in the display to prevent screen burn-in.
@@ -27,36 +34,37 @@ private const val BURN_IN_OFFSET_PX = 10
  *
  * Activities should also avoid solid white areas to prevent pixel burn-in. Both of
  * these requirements only apply in ambient mode, and only when
- * [AmbientState.Ambient.doBurnInProtection] is set to true.
+ * [AmbientMode.Ambient.isBurnInProtectionRequired] is set to true.
  */
-fun Modifier.ambientMode(
-    ambientState: AmbientState
-): Modifier = composed {
-    val translationX = rememberBurnInTranslation(ambientState)
-    val translationY = rememberBurnInTranslation(ambientState)
+fun Modifier.ambientMode(): Modifier = composed {
+    val ambientMode = LocalAmbientModeManager.current?.currentAmbientMode
+    val isAmbient = ambientMode is AmbientMode.Ambient
+
+    val translationX = rememberBurnInTranslation(ambientMode)
+    val translationY = rememberBurnInTranslation(ambientMode)
 
     this
         .graphicsLayer {
             this.translationX = translationX
             this.translationY = translationY
         }
-        .ambientGray(ambientState)
+        .ambientGray(isAmbient)
 }
 
 @Composable
 private fun rememberBurnInTranslation(
-    ambientState: AmbientState
+    ambientMode: AmbientMode?
 ): Float =
-    remember(ambientState) {
-        when (ambientState) {
-            AmbientState.Interactive -> 0f
-            is AmbientState.Ambient -> if (ambientState.burnInProtectionRequired) {
+    remember(ambientMode) {
+        when (ambientMode) {
+            AmbientMode.Interactive -> 0f
+            is AmbientMode.Ambient -> if (ambientMode.isBurnInProtectionRequired) {
                 Random.nextInt(-BURN_IN_OFFSET_PX, BURN_IN_OFFSET_PX + 1).toFloat()
             } else {
                 0f
             }
 
-            AmbientState.Inactive -> 0f
+            else -> 0f
         }
     }
 
@@ -69,8 +77,8 @@ private val grayscale = Paint().apply {
     isAntiAlias = false
 }
 
-internal fun Modifier.ambientGray(ambientState: AmbientState): Modifier =
-    if (ambientState is AmbientState.Ambient) {
+internal fun Modifier.ambientGray(isAmbient: Boolean): Modifier =
+    if (isAmbient) {
         graphicsLayer {
             scaleX = 0.9f
             scaleY = 0.9f
