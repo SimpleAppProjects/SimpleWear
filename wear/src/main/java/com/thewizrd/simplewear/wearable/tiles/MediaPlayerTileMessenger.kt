@@ -37,12 +37,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 class MediaPlayerTileMessenger(
     private val context: Context,
     private val isLegacyTile: Boolean = false
-) :
-    MessageClient.OnMessageReceivedListener, CapabilityClient.OnCapabilityChangedListener {
+) : MessageClient.OnMessageReceivedListener, CapabilityClient.OnCapabilityChangedListener {
     companion object {
         private const val TAG = "MediaPlayerTileMessenger"
     }
@@ -61,10 +61,10 @@ class MediaPlayerTileMessenger(
     @Volatile
     private var mPhoneNodeWithApp: Node? = null
 
-    private val _connectionState = MutableStateFlow(WearConnectionStatus.DISCONNECTED)
+    private val _connectionState = MutableStateFlow(WearConnectionStatus.CONNECTING)
     val connectionState = _connectionState.stateIn(
         scope,
-        SharingStarted.Eagerly,
+        started = SharingStarted.Eagerly,
         _connectionState.value
     )
 
@@ -74,6 +74,16 @@ class MediaPlayerTileMessenger(
 
         Wearable.getMessageClient(context)
             .addListener(this)
+
+        scope.launch {
+            connectionState.collect {
+                Logger.debug(TAG, "Connection status: $it")
+            }
+        }
+
+        scope.launch {
+            checkConnectionStatus()
+        }
     }
 
     fun unregister() {
@@ -244,7 +254,7 @@ class MediaPlayerTileMessenger(
                 .await()
 
             while (isActive && !complete) {
-                delay(250)
+                delay(250.milliseconds)
             }
 
             Wearable.getMessageClient(context).removeListener(listener)
@@ -269,7 +279,7 @@ class MediaPlayerTileMessenger(
                 .await()
 
             while (isActive && !complete) {
-                delay(250)
+                delay(250.milliseconds)
             }
 
             Wearable.getMessageClient(context).removeListener(listener)
@@ -354,8 +364,8 @@ class MediaPlayerTileMessenger(
         }
 
     suspend fun checkConnectionStatus(refreshTile: Boolean = false) {
+        connect()
         val connectedNodes = getConnectedNodes()
-        mPhoneNodeWithApp = checkIfPhoneHasApp()
 
         mPhoneNodeWithApp?.let { node ->
             if (node.isNearby && connectedNodes.any { it.id == node.id }) {

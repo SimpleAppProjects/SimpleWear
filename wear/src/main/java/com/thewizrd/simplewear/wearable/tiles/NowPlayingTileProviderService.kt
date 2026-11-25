@@ -1,21 +1,15 @@
-@file:OptIn(ExperimentalHorologistApi::class)
-
 package com.thewizrd.simplewear.wearable.tiles
 
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.concurrent.futures.SuspendToFutureAdapter
-import androidx.lifecycle.lifecycleScope
-import androidx.wear.protolayout.ResourceBuilders
+import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.tiles.EventBuilders.TileInteractionEvent
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.tiles.SuspendingTileService
-import com.google.common.util.concurrent.ListenableFuture
 import com.thewizrd.shared_resources.appLib
+import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.shared_resources.utils.AnalyticsLogger
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.simplewear.PhoneSyncActivity
@@ -23,28 +17,23 @@ import com.thewizrd.simplewear.datastore.media.appInfoDataStore
 import com.thewizrd.simplewear.datastore.media.artworkDataStore
 import com.thewizrd.simplewear.datastore.media.mediaDataStore
 import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileMessenger.PlayerAction
-import com.thewizrd.simplewear.wearable.tiles.NowPlayingTileRenderer.Companion.ID_OPENONPHONE
-import com.thewizrd.simplewear.wearable.tiles.NowPlayingTileRenderer.Companion.ID_PHONEDISCONNECTED
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
-import kotlin.coroutines.cancellation.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
-class NowPlayingTileProviderService : SuspendingTileService() {
+class NowPlayingTileProviderService : BaseM3TileService() {
     companion object {
         private const val TAG = "NowPlayingTileProviderService"
 
@@ -62,14 +51,13 @@ class NowPlayingTileProviderService : SuspendingTileService() {
         }
 
         @JvmStatic
-        @Volatile
-        var isInFocus: Boolean = false
-            private set
+        val isInFocus: Boolean get() = activeTiles.get() > 0
 
         @JvmStatic
-        @Volatile
-        var isUpdating: Boolean = false
-            private set
+        val isUpdating: Boolean get() = activeTileRequests.get() > 0
+
+        private val activeTiles = AtomicInteger(0)
+        private val activeTileRequests = AtomicInteger(0)
 
         private var updateJob: Job? = null
     }
@@ -104,131 +92,121 @@ class NowPlayingTileProviderService : SuspendingTileService() {
             )
         }
             .stateIn(
-                lifecycleScope,
-                started = SharingStarted.WhileSubscribed(2000),
+                serviceScope,
+                started = SharingStarted.Eagerly,
                 initialValue = null
             )
     }
 
     override fun onDestroy() {
-        isUpdating = false
         Logger.debug(TAG, "destroying service...")
         tileMessenger.unregister()
         super.onDestroy()
     }
 
-    private fun onTileInteractionEnterEvent(requestParams: TileInteractionEvent) {
+    override fun onTileInteractionEnterEvent(requestParams: TileInteractionEvent) {
         Logger.debug(TAG, "onTileEnterEvent called with: tileId = ${requestParams.tileId}")
         AnalyticsLogger.logEvent("on_tile_enter", Bundle().apply {
             putString("tile", TAG)
         })
-        isInFocus = true
+        activeTiles.incrementAndGet()
 
-        appLib.appScope.launch {
+        serviceScope.launch {
             tileMessenger.checkConnectionStatus()
             tileMessenger.requestPlayerConnect()
             tileMessenger.requestUpdatePlayerState()
-        }.invokeOnCompletion {
-            if (it is CancellationException || !isUpdating) {
-                // If update timed out
-                requestTileUpdate(this)
-            }
         }
     }
 
-    private fun onTileInteractionLeaveEvent(requestParams: TileInteractionEvent) {
+    override fun onTileInteractionLeaveEvent(requestParams: TileInteractionEvent) {
         Logger.debug(TAG, "onTileLeaveEvent called with: tileId = ${requestParams.tileId}")
-        isInFocus = false
+        activeTiles.decrementAndGet()
 
         appLib.appScope.launch {
             tileMessenger.requestPlayerDisconnect()
         }
     }
 
-    override fun onRecentInteractionEventsAsync(events: List<TileInteractionEvent>): ListenableFuture<Void?> {
-        return SuspendToFutureAdapter.launchFuture {
-            val lastEvent = events.lastOrNull()
-
-            when (lastEvent?.eventType) {
-                TileInteractionEvent.ENTER -> {
-                    onTileInteractionEnterEvent(lastEvent)
-                }
-
-                TileInteractionEvent.LEAVE -> {
-                    onTileInteractionLeaveEvent(lastEvent)
-                }
-
-                TileInteractionEvent.UNKNOWN -> { /* no-op */
-                }
-            }
-
-            null
-        }
-    }
-
-    override suspend fun tileRequest(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
+    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
         Logger.debug(TAG, "tileRequest: ${requestParams.currentState}")
         val startTime = SystemClock.elapsedRealtimeNanos()
-        isUpdating = true
+        activeTileRequests.incrementAndGet()
 
-        tileMessenger.checkConnectionStatus()
+        try {
+            tileMessenger.checkConnectionStatus()
 
-        if (requestParams.currentState.lastClickableId.isNotEmpty()) {
-            if (ID_OPENONPHONE == requestParams.currentState.lastClickableId || ID_PHONEDISCONNECTED == requestParams.currentState.lastClickableId) {
-                runCatching {
-                    startActivity(Intent(applicationContext, PhoneSyncActivity::class.java))
-                }
-            } else {
-                // Process action
-                runCatching {
-                    Logger.debug(
-                        TAG,
-                        "lastClickableId = ${requestParams.currentState.lastClickableId}"
-                    )
-                    val action = PlayerAction.valueOf(requestParams.currentState.lastClickableId)
-
-                    val state = latestTileState()
-
-                    withTimeoutOrNull(5.seconds) {
-                        val ret = tileMessenger.requestPlayerActionAsync(action)
-                        Logger.debug(TAG, "requestPlayerActionAsync = $ret")
+            if (requestParams.currentState.lastClickableId.isNotEmpty()) {
+                if (ID_OPENONPHONE == requestParams.currentState.lastClickableId || ID_PHONEDISCONNECTED == requestParams.currentState.lastClickableId) {
+                    runCatching {
+                        startActivity(Intent(applicationContext, PhoneSyncActivity::class.java))
                     }
+                } else {
+                    // Process action
+                    runCatching {
+                        Logger.debug(
+                            TAG,
+                            "lastClickableId = ${requestParams.currentState.lastClickableId}"
+                        )
+                        val action =
+                            PlayerAction.valueOf(requestParams.currentState.lastClickableId)
 
-                    // Try to await for full metadata change
-                    withTimeoutOrNull(5.seconds) {
-                        supervisorScope {
+                        val state = latestTileState()
+
+                        withTimeoutOrNull(5.seconds) {
+                            val ret = tileMessenger.requestPlayerActionAsync(action)
+                            Logger.debug(TAG, "requestPlayerActionAsync = $ret")
+                        }
+
+                        // Try to await for full metadata change
+                        withTimeoutOrNull(5.seconds) {
                             var songChanged = false
-                            tileStateFlow.collectLatest { newState ->
+                            tileStateFlow.first { newState ->
                                 if (!songChanged && newState?.title != state.title && newState?.artist != state.artist) {
                                     // new song; wait for artwork
                                     songChanged = true
+                                    false // don't return yet
                                 } else if (songChanged && !newState?.artwork.contentEquals(state.artwork)) {
-                                    coroutineContext.cancel()
-                                } else if (newState?.playbackState != state.playbackState) {
-                                    // only playstate change
-                                    coroutineContext.cancel()
+                                    true
+                                } else {
+                                    newState?.playbackState != state.playbackState
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        isUpdating = false
-        val tileState = latestTileState()
+            // Try to await for connection status change only if necessary
+            if (tileStateFlow.value == null || tileStateFlow.value?.connectionStatus == WearConnectionStatus.CONNECTING) {
+                withTimeoutOrNull(2.seconds) {
+                    tileStateFlow.first { it?.connectionStatus == WearConnectionStatus.CONNECTED }
+                }
+            }
 
-        if (tileState.isEmpty) {
-            AnalyticsLogger.logEvent("mediatile_state_empty", Bundle().apply {
-                putBoolean("isCoroutineActive", currentCoroutineContext().isActive)
+            val tileState = latestTileState()
+
+            if (tileState.isEmpty) {
+                AnalyticsLogger.logEvent("nowplayingtile_state_empty", Bundle().apply {
+                    putBoolean("isCoroutineActive", currentCoroutineContext().isActive)
+                })
+            }
+
+            Logger.debug(TAG, "Current State - ${tileState.title}:${tileState.artist}")
+            Logger.debug(TAG, "Rendering timeline...")
+            return with(tileRenderer) {
+                renderTimeline(tileState, requestParams)
+            }
+        } finally {
+            activeTileRequests.decrementAndGet()
+
+            val endTime = SystemClock.elapsedRealtimeNanos()
+            val duration = Duration.ofNanos(endTime - startTime)
+            Logger.debug(TAG, "Duration - $duration")
+
+            AnalyticsLogger.logEvent("nowplayingtile_tileRequest", Bundle().apply {
+                putLong("duration", duration.toMillis())
             })
         }
-
-        val endTime = SystemClock.elapsedRealtimeNanos()
-        Logger.debug(TAG, "Current State - ${tileState.title}:${tileState.artist}")
-        Logger.debug(TAG, "Duration - ${Duration.ofNanos(endTime - startTime)}")
-        Logger.debug(TAG, "Rendering timeline...")
-        return tileRenderer.renderTimeline(tileState, requestParams)
     }
 
     private suspend fun latestTileState(): MediaPlayerTileState {
@@ -241,18 +219,19 @@ class NowPlayingTileProviderService : SuspendingTileService() {
             // Try to await for full metadata change
             runCatching {
                 withTimeoutOrNull(5.seconds) {
-                    supervisorScope {
-                        var songChanged = false
+                    var songChanged = false
 
-                        tileStateFlow.filterNotNull().collectLatest { newState ->
-                            if (!songChanged && newState.title != tileState.title && newState.artist != tileState.artist) {
-                                // new song; wait for artwork
-                                tileState = newState
-                                songChanged = true
-                            } else if (songChanged && !newState.artwork.contentEquals(tileState.artwork)) {
-                                tileState = newState
-                                coroutineContext.cancel()
-                            }
+                    tileState = tileStateFlow.filterNotNull().first { newState ->
+                        if (!songChanged && newState.title != tileState.title && newState.artist != tileState.artist) {
+                            // new song; wait for artwork
+                            tileState = newState
+                            songChanged = true
+                            false
+                        } else if (songChanged && !newState.artwork.contentEquals(tileState.artwork)) {
+                            tileState = newState
+                            true
+                        } else {
+                            false // Add a default condition if you need to continue collecting if the state hasn't changed.
                         }
                     }
                 }
@@ -260,10 +239,5 @@ class NowPlayingTileProviderService : SuspendingTileService() {
         }
 
         return tileState
-    }
-
-    override suspend fun resourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ResourceBuilders.Resources {
-        val tileState = latestTileState()
-        return tileRenderer.produceRequestedResources(tileState, requestParams)
     }
 }

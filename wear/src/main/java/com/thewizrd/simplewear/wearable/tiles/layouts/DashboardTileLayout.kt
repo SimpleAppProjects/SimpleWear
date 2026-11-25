@@ -1,5 +1,4 @@
 @file:OptIn(ProtoLayoutExperimental::class)
-@file:kotlin.OptIn(ExperimentalHorologistApi::class)
 @file:Suppress("FunctionName")
 
 package com.thewizrd.simplewear.wearable.tiles.layouts
@@ -7,7 +6,6 @@ package com.thewizrd.simplewear.wearable.tiles.layouts
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.wear.protolayout.ActionBuilders
-import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.DimensionBuilders.sp
@@ -26,6 +24,8 @@ import androidx.wear.protolayout.expression.AppDataKey
 import androidx.wear.protolayout.expression.DynamicBuilders
 import androidx.wear.protolayout.expression.DynamicDataBuilders
 import androidx.wear.protolayout.expression.ProtoLayoutExperimental
+import androidx.wear.protolayout.layout.androidImageResource
+import androidx.wear.protolayout.layout.imageResource
 import androidx.wear.protolayout.material3.ButtonDefaults.filledTonalButtonColors
 import androidx.wear.protolayout.material3.ButtonGroupDefaults.DEFAULT_SPACER_BETWEEN_BUTTON_GROUPS
 import androidx.wear.protolayout.material3.CardDefaults.filledTonalCardColors
@@ -36,7 +36,7 @@ import androidx.wear.protolayout.material3.buttonGroup
 import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.iconButton
 import androidx.wear.protolayout.material3.iconEdgeButton
-import androidx.wear.protolayout.material3.materialScope
+import androidx.wear.protolayout.material3.materialScopeWithResources
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textDataCard
@@ -45,8 +45,8 @@ import androidx.wear.protolayout.modifiers.clickable
 import androidx.wear.protolayout.modifiers.contentDescription
 import androidx.wear.protolayout.types.LayoutColor
 import androidx.wear.protolayout.types.layoutString
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.compose.tools.tileRendererPreviewData
+import androidx.wear.tiles.tooling.preview.TilePreviewData
+import androidx.wear.tiles.tooling.preview.TilePreviewHelper
 import com.thewizrd.shared_resources.actions.Actions
 import com.thewizrd.shared_resources.actions.BatteryStatus
 import com.thewizrd.shared_resources.actions.DNDChoice
@@ -57,130 +57,145 @@ import com.thewizrd.shared_resources.actions.RingerChoice
 import com.thewizrd.shared_resources.actions.ToggleAction
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.simplewear.R
-import com.thewizrd.simplewear.ui.theme.wearTileColorScheme
 import com.thewizrd.simplewear.ui.tiles.tools.WearPreviewDevices
 import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_BATTERY
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_BATTERY_CHARGING
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_BATTERY_SAVER
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_BT_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_BT_ON
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DATA_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DATA_ON
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DND_ALARMS
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DND_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DND_PRIORITY
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_DND_SILENCE
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_FLASHLIGHT
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_HOTSPOT
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_LOCATION_BATSAVER
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_LOCATION_HIGHACC
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_LOCATION_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_LOCATION_SENSORSONLY
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_LOCK
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_NFC_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_NFC_ON
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_OPENONPHONE
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_PHONEDISCONNECTED
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_RINGER_SILENT
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_RINGER_SOUND
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_RINGER_VIB
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_WIFI_OFF
-import com.thewizrd.simplewear.wearable.tiles.DashboardTileRenderer.Companion.ID_WIFI_ON
 import com.thewizrd.simplewear.wearable.tiles.DashboardTileState
+import com.thewizrd.simplewear.wearable.tiles.ID_BATTERY
+import com.thewizrd.simplewear.wearable.tiles.ID_BATTERY_CHARGING
+import com.thewizrd.simplewear.wearable.tiles.ID_BATTERY_SAVER
+import com.thewizrd.simplewear.wearable.tiles.ID_BT_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_BT_ON
+import com.thewizrd.simplewear.wearable.tiles.ID_BUTTON_DISABLED
+import com.thewizrd.simplewear.wearable.tiles.ID_BUTTON_ENABLED
+import com.thewizrd.simplewear.wearable.tiles.ID_DATA_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_DATA_ON
+import com.thewizrd.simplewear.wearable.tiles.ID_DND_ALARMS
+import com.thewizrd.simplewear.wearable.tiles.ID_DND_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_DND_PRIORITY
+import com.thewizrd.simplewear.wearable.tiles.ID_DND_SILENCE
+import com.thewizrd.simplewear.wearable.tiles.ID_FLASHLIGHT
+import com.thewizrd.simplewear.wearable.tiles.ID_HOTSPOT
+import com.thewizrd.simplewear.wearable.tiles.ID_LOCATION_BATSAVER
+import com.thewizrd.simplewear.wearable.tiles.ID_LOCATION_HIGHACC
+import com.thewizrd.simplewear.wearable.tiles.ID_LOCATION_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_LOCATION_SENSORSONLY
+import com.thewizrd.simplewear.wearable.tiles.ID_LOCK
+import com.thewizrd.simplewear.wearable.tiles.ID_NFC_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_NFC_ON
+import com.thewizrd.simplewear.wearable.tiles.ID_OPENONPHONE
+import com.thewizrd.simplewear.wearable.tiles.ID_PHONEDISCONNECTED
+import com.thewizrd.simplewear.wearable.tiles.ID_RINGER_SILENT
+import com.thewizrd.simplewear.wearable.tiles.ID_RINGER_SOUND
+import com.thewizrd.simplewear.wearable.tiles.ID_RINGER_VIB
+import com.thewizrd.simplewear.wearable.tiles.ID_WIFI_OFF
+import com.thewizrd.simplewear.wearable.tiles.ID_WIFI_ON
 import java.util.Locale
 import androidx.wear.compose.material3.R as wearM3Res
+import com.google.android.gms.base.R as gmsBaseRes
+import com.thewizrd.shared_resources.R as sharedRes
 
-internal fun DashboardTileLayout(
+internal fun MaterialScope.DashboardTileLayout(
     context: Context,
-    deviceParameters: DeviceParameters,
     state: DashboardTileState
 ): LayoutElement =
-    materialScope(context, deviceParameters, defaultColorScheme = wearTileColorScheme) {
-        if (state.connectionStatus != WearConnectionStatus.CONNECTED) {
-            when (state.connectionStatus) {
-                WearConnectionStatus.APPNOTINSTALLED -> {
-                    primaryLayout(
-                        titleSlot = {
-                            text(text = context.getString(R.string.title_activity_dashboard).layoutString)
-                        },
-                        mainSlot = {
-                            textDataCard(
-                                onClick = clickable(
-                                    action = DashboardTileRenderer.getTapAction(
-                                        context
-                                    )
-                                ),
-                                width = expand(),
-                                height = expand(),
-                                title = {
-                                    text(
-                                        text = context.getString(R.string.error_notinstalled).layoutString,
-                                        typography = BODY_MEDIUM,
-                                        maxLines = 3
-                                    )
-                                },
-                                colors = filledTonalCardColors(),
-                                style = DataCardStyle.smallDataCardStyle()
-                            )
-                        },
-                        bottomSlot = {
-                            iconEdgeButton(
-                                modifier = LayoutModifier.contentDescription(
-                                    context.getString(
-                                        wearM3Res.string.wear_m3c_open_on_phone_icon_content_description
-                                    )
-                                ),
-                                onClick = clickable(id = ID_OPENONPHONE),
-                                iconContent = {
-                                    icon(ID_OPENONPHONE)
-                                }
-                            )
-                        }
-                    )
-                }
-
-                else -> {
-                    primaryLayout(
-                        titleSlot = {
-                            text(text = context.getString(R.string.title_activity_dashboard).layoutString)
-                        },
-                        mainSlot = {
-                            textDataCard(
-                                onClick = clickable(
-                                    action = DashboardTileRenderer.getTapAction(
-                                        context
-                                    )
-                                ),
-                                width = expand(),
-                                height = expand(),
-                                title = {
-                                    text(
-                                        text = context.getString(R.string.status_disconnected).layoutString,
-                                        typography = BODY_MEDIUM,
-                                        maxLines = 3
-                                    )
-                                },
-                                colors = filledTonalCardColors(),
-                                style = DataCardStyle.smallDataCardStyle()
-                            )
-                        },
-                        bottomSlot = {
-                            iconEdgeButton(
-                                modifier = LayoutModifier.contentDescription(context.getString(R.string.status_disconnected)),
-                                onClick = clickable(id = ID_PHONEDISCONNECTED),
-                                iconContent = {
-                                    icon(ID_PHONEDISCONNECTED)
-                                }
-                            )
-                        }
-                    )
-                }
+    if (state.connectionStatus != WearConnectionStatus.CONNECTED) {
+        when (state.connectionStatus) {
+            WearConnectionStatus.APPNOTINSTALLED -> {
+                primaryLayout(
+                    titleSlot = {
+                        text(text = context.getString(R.string.title_activity_dashboard).layoutString)
+                    },
+                    mainSlot = {
+                        textDataCard(
+                            onClick = clickable(
+                                action = DashboardTileRenderer.getTapAction(
+                                    context
+                                )
+                            ),
+                            width = expand(),
+                            height = expand(),
+                            title = {
+                                text(
+                                    text = context.getString(R.string.error_notinstalled).layoutString,
+                                    typography = BODY_MEDIUM,
+                                    maxLines = 3
+                                )
+                            },
+                            colors = filledTonalCardColors(),
+                            style = DataCardStyle.smallDataCardStyle()
+                        )
+                    },
+                    bottomSlot = {
+                        iconEdgeButton(
+                            modifier = LayoutModifier.contentDescription(
+                                context.getString(
+                                    wearM3Res.string.wear_m3c_open_on_phone_icon_content_description
+                                )
+                            ),
+                            onClick = clickable(id = ID_OPENONPHONE),
+                            iconContent = {
+                                icon(
+                                    resource = imageResource(
+                                        androidImage = androidImageResource(
+                                            gmsBaseRes.drawable.common_full_open_on_phone
+                                        )
+                                    ),
+                                    protoLayoutResourceId = ID_OPENONPHONE
+                                )
+                            }
+                        )
+                    }
+                )
             }
+
+            else -> {
+                primaryLayout(
+                    titleSlot = {
+                        text(text = context.getString(R.string.title_activity_dashboard).layoutString)
+                    },
+                    mainSlot = {
+                        textDataCard(
+                            onClick = clickable(
+                                action = DashboardTileRenderer.getTapAction(
+                                    context
+                                )
+                            ),
+                            width = expand(),
+                            height = expand(),
+                            title = {
+                                text(
+                                    text = context.getString(R.string.status_disconnected).layoutString,
+                                    typography = BODY_MEDIUM,
+                                    maxLines = 3
+                                )
+                            },
+                            colors = filledTonalCardColors(),
+                            style = DataCardStyle.smallDataCardStyle()
+                        )
+                    },
+                    bottomSlot = {
+                        iconEdgeButton(
+                            modifier = LayoutModifier.contentDescription(context.getString(R.string.status_disconnected)),
+                            onClick = clickable(id = ID_PHONEDISCONNECTED),
+                            iconContent = {
+                                icon(
+                                    resource = imageResource(
+                                        androidImage = androidImageResource(
+                                            sharedRes.drawable.ic_phonelink_erase_white_24dp
+                                        )
+                                    ),
+                                    protoLayoutResourceId = ID_PHONEDISCONNECTED
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+        }
     } else {
-            primaryLayout(
-                titleSlot = state.takeIf { it.showBatteryStatus }?.let { state ->
-                    {
+        primaryLayout(
+            titleSlot = state.takeIf { it.showBatteryStatus }?.let { state ->
+                {
                     Spannable.Builder()
                         .addSpan(
                             SpanImage.Builder()
@@ -223,11 +238,11 @@ internal fun DashboardTileLayout(
                         .setOverflow(TEXT_OVERFLOW_MARQUEE)
                         .build()
                 }
-                },
-                mainSlot = {
-                    Column.Builder()
-                        .setWidth(expand())
-                        .setHeight(expand())
+            },
+            mainSlot = {
+                Column.Builder()
+                    .setWidth(expand())
+                    .setHeight(expand())
                     .apply {
                         val chunks = state.actions.toList().chunked(3)
                         chunks.forEachIndexed { index, chunk ->
@@ -246,10 +261,9 @@ internal fun DashboardTileLayout(
                             }
                         }
                     }
-                        .build()
-                }
-            )
-        }
+                    .build()
+            }
+        )
     }
 
 private fun MaterialScope.ActionButton(
@@ -277,7 +291,16 @@ private fun MaterialScope.ActionButton(
         width = expand(),
         height = expand(),
         iconContent = {
-            icon(protoLayoutResourceId = getResourceIdForAction(state, action))
+            val resId = getResourceIdForAction(state, action)
+
+            icon(
+                resource = imageResource(
+                    androidImage = androidImageResource(
+                        resources[resId] ?: 0
+                    )
+                ),
+                protoLayoutResourceId = resId
+            )
         },
         colors = filledTonalButtonColors().copy(
             containerColor = LayoutColor(
@@ -391,10 +414,53 @@ private fun getResourceIdForAction(state: DashboardTileState, action: Actions): 
     }
 }
 
+private val resources = mapOf(
+    ID_OPENONPHONE to gmsBaseRes.drawable.common_full_open_on_phone,
+    ID_PHONEDISCONNECTED to sharedRes.drawable.ic_phonelink_erase_white_24dp,
+    ID_BATTERY to sharedRes.drawable.ic_battery_std_white_24dp,
+    ID_BATTERY_CHARGING to sharedRes.drawable.ic_battery_charging_white_24dp,
+
+    ID_WIFI_ON to sharedRes.drawable.ic_network_wifi_white_24dp,
+    ID_WIFI_OFF to sharedRes.drawable.ic_signal_wifi_off_white_24dp,
+
+    ID_BT_ON to sharedRes.drawable.ic_bluetooth_white_24dp,
+    ID_BT_OFF to sharedRes.drawable.ic_bluetooth_disabled_white_24dp,
+
+    ID_DATA_ON to sharedRes.drawable.ic_network_cell_white_24dp,
+    ID_DATA_OFF to sharedRes.drawable.ic_signal_cellular_off_white_24dp,
+
+    ID_LOCATION_OFF to sharedRes.drawable.ic_location_off_white_24dp,
+    ID_LOCATION_SENSORSONLY to sharedRes.drawable.ic_baseline_gps_fixed_24dp,
+    ID_LOCATION_BATSAVER to sharedRes.drawable.ic_outline_location_on_24dp,
+    ID_LOCATION_HIGHACC to sharedRes.drawable.ic_location_on_white_24dp,
+
+    ID_FLASHLIGHT to sharedRes.drawable.ic_lightbulb_outline_white_24dp,
+
+    ID_LOCK to sharedRes.drawable.ic_lock_white_24dp,
+
+    ID_DND_OFF to sharedRes.drawable.ic_do_not_disturb_off_white_24dp,
+    ID_DND_PRIORITY to sharedRes.drawable.ic_error_white_24dp,
+    ID_DND_ALARMS to sharedRes.drawable.ic_alarm_white_24dp,
+    ID_DND_SILENCE to sharedRes.drawable.ic_do_not_disturb_silence_white_24dp,
+
+    ID_RINGER_VIB to sharedRes.drawable.ic_vibration_white_24dp,
+    ID_RINGER_SOUND to sharedRes.drawable.ic_notifications_active_white_24dp,
+    ID_RINGER_SILENT to sharedRes.drawable.ic_volume_off_white_24dp,
+
+    ID_HOTSPOT to sharedRes.drawable.ic_wifi_tethering,
+
+    ID_NFC_ON to sharedRes.drawable.ic_nfc_on,
+    ID_NFC_OFF to sharedRes.drawable.ic_nfc_off,
+
+    ID_BATTERY_SAVER to sharedRes.drawable.ic_battery_saver,
+
+    ID_BUTTON_ENABLED to R.drawable.round_button_enabled,
+    ID_BUTTON_DISABLED to R.drawable.round_button_disabled
+)
+
 @WearPreviewDevices
-private fun DashboardTilePreview(context: Context) = tileRendererPreviewData(
-    renderer = DashboardTileRenderer(context, debugResourceMode = true),
-    tileState = DashboardTileState(
+private fun DashboardTilePreview(context: Context): TilePreviewData {
+    val state = DashboardTileState(
         connectionStatus = WearConnectionStatus.CONNECTED,
         batteryStatus = BatteryStatus(100, true),
         actions = mapOf(
@@ -408,25 +474,57 @@ private fun DashboardTilePreview(context: Context) = tileRendererPreviewData(
             Actions.RINGER to MultiChoiceAction(Actions.RINGER, RingerChoice.VIBRATION.value),
             Actions.TORCH to NormalAction(Actions.TORCH)
         )
-    ),
-    resourceState = Unit
-)
+    )
+    val renderer = DashboardTileRenderer(context, debugResourceMode = true)
+
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
+    )
+}
 
 @WearPreviewDevices
-private fun DashboardLoadingTilePreview(context: Context) = tileRendererPreviewData(
-    renderer = DashboardTileRenderer(context, debugResourceMode = true),
-    tileState = DashboardTileState(
+private fun DashboardLoadingTilePreview(context: Context): TilePreviewData {
+    val state = DashboardTileState(
         connectionStatus = WearConnectionStatus.CONNECTED,
         batteryStatus = null,
         actions = emptyMap()
-    ),
-    resourceState = Unit
-)
+    )
+    val renderer = DashboardTileRenderer(context, debugResourceMode = true)
+
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
+    )
+}
 
 @WearPreviewDevices
-private fun DashboardDisconnectTilePreview(context: Context) = tileRendererPreviewData(
-    renderer = DashboardTileRenderer(context, debugResourceMode = true),
-    tileState = DashboardTileState(
+private fun DashboardDisconnectTilePreview(context: Context): TilePreviewData {
+    val state = DashboardTileState(
         connectionStatus = WearConnectionStatus.DISCONNECTED,
         batteryStatus = BatteryStatus(100, true),
         actions = mapOf(
@@ -440,14 +538,30 @@ private fun DashboardDisconnectTilePreview(context: Context) = tileRendererPrevi
             Actions.RINGER to MultiChoiceAction(Actions.RINGER, RingerChoice.VIBRATION.value),
             Actions.TORCH to NormalAction(Actions.TORCH)
         )
-    ),
-    resourceState = Unit
-)
+    )
+    val renderer = DashboardTileRenderer(context, debugResourceMode = true)
+
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
+    )
+}
 
 @WearPreviewDevices
-private fun DashboardNotInstalledTilePreview(context: Context) = tileRendererPreviewData(
-    renderer = DashboardTileRenderer(context, debugResourceMode = true),
-    tileState = DashboardTileState(
+private fun DashboardNotInstalledTilePreview(context: Context): TilePreviewData {
+    val state = DashboardTileState(
         connectionStatus = WearConnectionStatus.APPNOTINSTALLED,
         batteryStatus = BatteryStatus(100, true),
         actions = mapOf(
@@ -461,6 +575,23 @@ private fun DashboardNotInstalledTilePreview(context: Context) = tileRendererPre
             Actions.RINGER to MultiChoiceAction(Actions.RINGER, RingerChoice.VIBRATION.value),
             Actions.TORCH to NormalAction(Actions.TORCH)
         )
-    ),
-    resourceState = Unit
-)
+    )
+    val renderer = DashboardTileRenderer(context, debugResourceMode = true)
+
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
+    )
+}

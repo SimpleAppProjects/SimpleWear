@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalHorologistApi::class)
-
 package com.thewizrd.simplewear.wearable.tiles
 
 import android.content.ComponentName
@@ -8,40 +6,17 @@ import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders
-import androidx.wear.protolayout.LayoutElementBuilders.Box
-import androidx.wear.protolayout.ModifiersBuilders
-import androidx.wear.protolayout.ModifiersBuilders.Clickable
-import androidx.wear.protolayout.ResourceBuilders
-import androidx.wear.protolayout.ResourceBuilders.IMAGE_FORMAT_UNDEFINED
-import androidx.wear.protolayout.ResourceBuilders.ImageResource
-import androidx.wear.protolayout.ResourceBuilders.InlineImageResource
-import androidx.wear.protolayout.expression.ProtoLayoutExperimental
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.tiles.images.drawableResToImageResource
-import com.google.android.horologist.tiles.render.SingleTileLayoutRendererWithState
+import androidx.wear.protolayout.layout.box
+import androidx.wear.protolayout.material3.MaterialScope
+import androidx.wear.protolayout.modifiers.LayoutModifier
+import androidx.wear.protolayout.modifiers.clickable
 import com.thewizrd.shared_resources.media.PlaybackState
-import com.thewizrd.shared_resources.utils.ContextUtils.dpToPx
-import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.simplewear.BuildConfig
 import com.thewizrd.simplewear.wearable.tiles.layouts.NowPlayingTileLayout
-import kotlin.math.min
-import com.google.android.gms.base.R as gmsBaseRes
-import com.thewizrd.shared_resources.R as sharedRes
 
 class NowPlayingTileRenderer(context: Context, debugResourceMode: Boolean = false) :
-    SingleTileLayoutRendererWithState<MediaPlayerTileState, MediaPlayerTileState>(
-        context,
-        debugResourceMode
-    ) {
+    SingleTileLayoutRendererWithState<MediaPlayerTileState>(context, debugResourceMode) {
     companion object {
-        // Resource identifiers for images
-        internal const val ID_OPENONPHONE = "open_on_phone"
-        internal const val ID_PHONEDISCONNECTED = "phone_disconn"
-
-        internal const val ID_ARTWORK = "artwork"
-        internal const val ID_APPICON = "app_icon"
-        internal const val ID_PLAYINGICON = "playing_icon"
-
         fun getTapAction(context: Context): ActionBuilders.Action {
             return ActionBuilders.launchAction(
                 ComponentName(context.packageName, context.packageName.run {
@@ -51,99 +26,20 @@ class NowPlayingTileRenderer(context: Context, debugResourceMode: Boolean = fals
         }
     }
 
-    override fun renderTile(
+    override fun MaterialScope.renderTile(
         state: MediaPlayerTileState,
         deviceParameters: DeviceParametersBuilders.DeviceParameters
     ): LayoutElementBuilders.LayoutElement {
-        return Box.Builder()
-            .setWidth(expand())
-            .setHeight(expand())
-            .setModifiers(
-                ModifiersBuilders.Modifiers.Builder()
-                    .setClickable(
-                        Clickable.Builder()
-                            .setOnClick(
-                                getTapAction(context)
-                            )
-                            .build()
-                    )
-                    .build()
+        return box(
+            modifier = LayoutModifier.clickable(
+                action = getTapAction(context)
+            ),
+            height = expand(),
+            width = expand(),
+            contents = arrayOf(
+                NowPlayingTileLayout(context, state)
             )
-            .addContent(
-                NowPlayingTileLayout(context, deviceParameters, state)
-            )
-            .build()
-    }
-
-    @androidx.annotation.OptIn(ProtoLayoutExperimental::class)
-    override fun ResourceBuilders.Resources.Builder.produceRequestedResources(
-        resourceState: MediaPlayerTileState,
-        deviceParameters: DeviceParametersBuilders.DeviceParameters,
-        resourceIds: List<String>
-    ) {
-        Logger.debug(this::class.java.name, "produceRequestedResources: resIds = $resourceIds")
-
-        val resources = mapOf(
-            ID_OPENONPHONE to gmsBaseRes.drawable.common_full_open_on_phone,
-            ID_PHONEDISCONNECTED to sharedRes.drawable.ic_phonelink_erase_white_24dp
         )
-
-        (resourceIds.takeIf { it.isNotEmpty() } ?: resources.keys).forEach { key ->
-            resources[key]?.let { resId ->
-                addIdToImageMapping(key, drawableResToImageResource(resId))
-            }
-        }
-
-        resourceState.artwork?.let { bitmap ->
-            if (resourceIds.isEmpty() || resourceIds.contains(ID_ARTWORK)) {
-                addIdToImageMapping(
-                    ID_ARTWORK,
-                    ImageResource.Builder()
-                        .setInlineResource(
-                            InlineImageResource.Builder()
-                                .setData(bitmap)
-                                .setWidthPx(300)
-                                .setHeightPx(300)
-                                .setFormat(IMAGE_FORMAT_UNDEFINED)
-                                .build()
-                        )
-                        .build()
-                )
-            }
-        }
-
-        resourceState.appIcon?.let { bitmap ->
-            if (resourceIds.isEmpty() || resourceIds.contains(ID_APPICON)) {
-                val size = context.dpToPx(24f).toInt()
-
-                addIdToImageMapping(
-                    ID_APPICON,
-                    ImageResource.Builder()
-                        .setInlineResource(
-                            InlineImageResource.Builder()
-                                .setData(bitmap)
-                                .setWidthPx(size)
-                                .setHeightPx(size)
-                                .setFormat(IMAGE_FORMAT_UNDEFINED)
-                                .build()
-                        )
-                        .build()
-                )
-            }
-        }
-
-        if (resourceIds.isEmpty() || resourceIds.contains(ID_PLAYINGICON)) {
-            addIdToImageMapping(
-                ID_PLAYINGICON,
-                ImageResource.Builder()
-                    .setAndroidResourceByResId(
-                        ResourceBuilders.AndroidImageResourceByResId.Builder()
-                            .setResourceId(sharedRes.drawable.equalizer_animated)
-                            .build()
-                    )
-                    .build()
-            )
-        }
     }
 
     override fun getResourcesVersionForTileState(state: MediaPlayerTileState): String {
@@ -151,11 +47,15 @@ class NowPlayingTileRenderer(context: Context, debugResourceMode: Boolean = fals
     }
 
     override fun getFreshnessIntervalMillis(state: MediaPlayerTileState): Long {
-        return if (state.playbackState == PlaybackState.PLAYING && state.positionState != null) {
-            val elapsedTime = System.currentTimeMillis() - state.positionState.currentTimeMs
+        val position = state.positionState
+
+        return if (state.playbackState == PlaybackState.PLAYING && position != null && position.durationMs > 0) {
+            val elapsedTime = System.currentTimeMillis() - position.currentTimeMs
             val estimatedPosition =
-                (state.positionState.currentPositionMs + (elapsedTime * state.positionState.playbackSpeed)).toLong()
-            state.positionState.durationMs - min(estimatedPosition, state.positionState.durationMs)
+                (position.currentPositionMs + (elapsedTime * position.playbackSpeed)).toLong()
+
+            // Ensure we don't return negative freshness if estimatedPosition somehow exceeds duration
+            (position.durationMs - estimatedPosition).coerceAtLeast(0L)
         } else {
             super.getFreshnessIntervalMillis(state)
         }

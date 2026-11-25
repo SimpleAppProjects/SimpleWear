@@ -170,10 +170,11 @@ class WearableDataListenerService : WearableListenerService() {
 
                 appLib.appScope.launch {
                     runCatching {
+                        Logger.debug(TAG, "saving media state - ${playerState?.key}...")
+
                         val mediaDataStore = appLib.context.mediaDataStore
                         val currentState = mediaDataStore.data.firstOrNull()
 
-                        Logger.debug(TAG, "saving media state - ${playerState?.key}...")
                         mediaDataStore.updateData { cache ->
                             cache.copy(mediaPlayerState = playerState)
                         }
@@ -193,10 +194,11 @@ class WearableDataListenerService : WearableListenerService() {
 
                 appLib.appScope.launch {
                     runCatching {
+                        Logger.debug(TAG, "saving art - ${artworkBytes.size}bytes...")
+
                         val artworkCache = appLib.context.artworkDataStore
                         val currentState = artworkCache.data.firstOrNull()
 
-                        Logger.debug(TAG, "saving art - ${artworkBytes.size}bytes...")
                         artworkCache.updateData { artworkBytes }
 
                         if (!mLegacyTilesEnabled && !artworkBytes.contentEquals(currentState)) {
@@ -216,10 +218,11 @@ class WearableDataListenerService : WearableListenerService() {
 
                 appLib.appScope.launch {
                     runCatching {
+                        Logger.debug(TAG, "saving app info - ${appInfo?.label}...")
+
                         val appInfoDataStore = appLib.context.appInfoDataStore
                         val currentState = appInfoDataStore.data.firstOrNull()
 
-                        Logger.debug(TAG, "saving app info - ${appInfo?.label}...")
                         appInfoDataStore.updateData { cache ->
                             cache.copy(
                                 label = appInfo?.label,
@@ -255,12 +258,12 @@ class WearableDataListenerService : WearableListenerService() {
 
                     appLib.appScope.launch {
                         runCatching {
+                            Logger.debug(TAG, "wifi state changed - ${enabled}...")
+
                             val dashboardDataStore = appLib.context.dashboardDataStore
                             val currentState = dashboardDataStore.data.firstOrNull()
                             val currentAction =
                                 currentState?.actions?.get(Actions.WIFI) as? ToggleAction
-
-                            Logger.debug(TAG, "wifi state changed - ${enabled}...")
 
                             dashboardDataStore.updateData { cache ->
                                 cache.copy(
@@ -324,20 +327,20 @@ class WearableDataListenerService : WearableListenerService() {
 
                 appLib.appScope.launch {
                     runCatching {
-                        val dashboardDataStore = appLib.context.dashboardDataStore
-                        val currentState = dashboardDataStore.data.firstOrNull()
-
                         Logger.debug(
                             TAG,
                             "battery state updated - ${status?.batteryLevel}|${status?.isCharging}..."
                         )
+
+                        val dashboardDataStore = appLib.context.dashboardDataStore
+                        val currentState = dashboardDataStore.data.firstOrNull()
 
                         dashboardDataStore.updateData { cache ->
                             cache.copy(batteryStatus = status)
                         }
 
                         if (currentState?.batteryStatus != status) {
-                            if (!mLegacyTilesEnabled && DashboardTileProviderService.isInFocus) {
+                            if (!mLegacyTilesEnabled) {
                                 DashboardTileProviderService.requestTileUpdate(appLib.context)
                             }
                         }

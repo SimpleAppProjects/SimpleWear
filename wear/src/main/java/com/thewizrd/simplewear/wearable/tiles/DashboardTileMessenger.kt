@@ -48,16 +48,26 @@ class DashboardTileMessenger(
     @Volatile
     private var mPhoneNodeWithApp: Node? = null
 
-    private val _connectionState = MutableStateFlow(WearConnectionStatus.DISCONNECTED)
+    private val _connectionState = MutableStateFlow(WearConnectionStatus.CONNECTING)
     val connectionState = _connectionState.stateIn(
         scope,
-        SharingStarted.Eagerly,
+        started = SharingStarted.Eagerly,
         _connectionState.value
     )
 
     fun register() {
         Wearable.getCapabilityClient(context)
             .addListener(this, WearableHelper.CAPABILITY_PHONE_APP)
+
+        scope.launch {
+            connectionState.collect {
+                Logger.debug(TAG, "Connection status: $it")
+            }
+        }
+
+        scope.launch {
+            checkConnectionStatus()
+        }
     }
 
     fun unregister() {
@@ -363,8 +373,8 @@ class DashboardTileMessenger(
     }
 
     suspend fun checkConnectionStatus(refreshTile: Boolean = false) {
+        connect()
         val connectedNodes = getConnectedNodes()
-        mPhoneNodeWithApp = checkIfPhoneHasApp()
 
         mPhoneNodeWithApp?.let { node ->
             if (node.isNearby && connectedNodes.any { it.id == node.id }) {

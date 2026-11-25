@@ -1,5 +1,4 @@
 @file:OptIn(ProtoLayoutExperimental::class)
-@file:kotlin.OptIn(ExperimentalHorologistApi::class)
 @file:Suppress("FunctionName")
 
 package com.thewizrd.simplewear.wearable.tiles.layouts
@@ -10,8 +9,6 @@ import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmapOrNull
-import androidx.wear.protolayout.ActionBuilders
-import androidx.wear.protolayout.ColorBuilders.ColorProp
 import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
 import androidx.wear.protolayout.DeviceParametersBuilders.SCREEN_SHAPE_ROUND
 import androidx.wear.protolayout.DimensionBuilders
@@ -19,27 +16,28 @@ import androidx.wear.protolayout.DimensionBuilders.WrappedDimensionProp
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.DimensionBuilders.weight
-import androidx.wear.protolayout.LayoutElementBuilders.Box
 import androidx.wear.protolayout.LayoutElementBuilders.CONTENT_SCALE_MODE_FIT
-import androidx.wear.protolayout.LayoutElementBuilders.Column
 import androidx.wear.protolayout.LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER
 import androidx.wear.protolayout.LayoutElementBuilders.Image
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
-import androidx.wear.protolayout.LayoutElementBuilders.Row
-import androidx.wear.protolayout.LayoutElementBuilders.Spacer
 import androidx.wear.protolayout.LayoutElementBuilders.TEXT_ALIGN_CENTER
 import androidx.wear.protolayout.LayoutElementBuilders.TEXT_OVERFLOW_MARQUEE
 import androidx.wear.protolayout.LayoutElementBuilders.VERTICAL_ALIGN_BOTTOM
 import androidx.wear.protolayout.LayoutElementBuilders.VERTICAL_ALIGN_CENTER
 import androidx.wear.protolayout.LayoutElementBuilders.VERTICAL_ALIGN_TOP
-import androidx.wear.protolayout.ModifiersBuilders.Background
-import androidx.wear.protolayout.ModifiersBuilders.Clickable
+import androidx.wear.protolayout.LayoutElementBuilders.VERTICAL_ALIGN_UNDEFINED
 import androidx.wear.protolayout.ModifiersBuilders.Corner
-import androidx.wear.protolayout.ModifiersBuilders.Modifiers
 import androidx.wear.protolayout.ModifiersBuilders.Padding
 import androidx.wear.protolayout.expression.DynamicBuilders.DynamicFloat
 import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
 import androidx.wear.protolayout.expression.ProtoLayoutExperimental
+import androidx.wear.protolayout.layout.androidImageResource
+import androidx.wear.protolayout.layout.box
+import androidx.wear.protolayout.layout.column
+import androidx.wear.protolayout.layout.imageResource
+import androidx.wear.protolayout.layout.inlineImageResource
+import androidx.wear.protolayout.layout.row
+import androidx.wear.protolayout.layout.spacer
 import androidx.wear.protolayout.material3.CardDefaults.filledTonalCardColors
 import androidx.wear.protolayout.material3.DataCardStyle
 import androidx.wear.protolayout.material3.MaterialScope
@@ -51,40 +49,43 @@ import androidx.wear.protolayout.material3.circularProgressIndicator
 import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.iconButton
 import androidx.wear.protolayout.material3.iconEdgeButton
-import androidx.wear.protolayout.material3.materialScope
+import androidx.wear.protolayout.material3.materialScopeWithResources
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textDataCard
 import androidx.wear.protolayout.material3.textEdgeButton
 import androidx.wear.protolayout.modifiers.LayoutModifier
+import androidx.wear.protolayout.modifiers.background
 import androidx.wear.protolayout.modifiers.clickable
+import androidx.wear.protolayout.modifiers.clip
 import androidx.wear.protolayout.modifiers.contentDescription
+import androidx.wear.protolayout.modifiers.loadAction
 import androidx.wear.protolayout.modifiers.padding
+import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.tooling.preview.TilePreviewData
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.compose.tools.tileRendererPreviewData
+import androidx.wear.tiles.tooling.preview.TilePreviewHelper
 import com.thewizrd.shared_resources.actions.AudioStreamState
 import com.thewizrd.shared_resources.actions.AudioStreamType
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
 import com.thewizrd.shared_resources.media.PlaybackState
 import com.thewizrd.shared_resources.media.PositionState
+import com.thewizrd.shared_resources.utils.ContextUtils.dpToPx
 import com.thewizrd.shared_resources.utils.ImageUtils.toByteArray
 import com.thewizrd.simplewear.R
-import com.thewizrd.simplewear.ui.theme.wearTileColorScheme
 import com.thewizrd.simplewear.ui.tiles.tools.WearPreviewDevices
+import com.thewizrd.simplewear.wearable.tiles.ID_APPICON
+import com.thewizrd.simplewear.wearable.tiles.ID_ARTWORK
+import com.thewizrd.simplewear.wearable.tiles.ID_OPENONPHONE
+import com.thewizrd.simplewear.wearable.tiles.ID_PAUSE
+import com.thewizrd.simplewear.wearable.tiles.ID_PHONEDISCONNECTED
+import com.thewizrd.simplewear.wearable.tiles.ID_PLAY
+import com.thewizrd.simplewear.wearable.tiles.ID_PREVIOUS
+import com.thewizrd.simplewear.wearable.tiles.ID_SKIP
+import com.thewizrd.simplewear.wearable.tiles.ID_VOL_DOWN
+import com.thewizrd.simplewear.wearable.tiles.ID_VOL_UP
 import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileMessenger.PlayerAction
 import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_APPICON
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_ARTWORK
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_OPENONPHONE
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_PAUSE
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_PHONEDISCONNECTED
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_PLAY
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_PREVIOUS
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_SKIP
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_VOL_DOWN
-import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileRenderer.Companion.ID_VOL_UP
 import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileState
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
@@ -95,209 +96,207 @@ import com.thewizrd.shared_resources.R as sharedRes
 
 @SuppressLint("ProtoLayoutPrimaryLayoutResponsive")
 @OptIn(ProtoLayoutExperimental::class)
-internal fun MediaPlayerTileLayout(
+internal fun MaterialScope.MediaPlayerTileLayout(
     context: Context,
     deviceParameters: DeviceParameters,
     state: MediaPlayerTileState
 ): LayoutElement =
-    materialScope(context, deviceParameters, defaultColorScheme = wearTileColorScheme) {
-        if (state.connectionStatus != WearConnectionStatus.CONNECTED) {
-            when (state.connectionStatus) {
-                WearConnectionStatus.APPNOTINSTALLED -> {
-                    primaryLayout(
-                        titleSlot = {
-                            text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
-                        },
-                        mainSlot = {
-                            textDataCard(
-                                onClick = clickable(
-                                    action = MediaPlayerTileRenderer.getTapAction(context)
-                                ),
-                                width = expand(),
-                                height = expand(),
-                                title = {
-                                    text(
-                                        text = context.getString(R.string.error_notinstalled).layoutString,
-                                        typography = BODY_MEDIUM,
-                                        maxLines = 3
-                                    )
-                                },
-                                colors = filledTonalCardColors(),
-                                style = DataCardStyle.smallDataCardStyle()
-                            )
-                        },
-                        bottomSlot = {
-                            iconEdgeButton(
-                                modifier = LayoutModifier.contentDescription(
-                                    context.getString(
-                                        gmsBaseRes.string.common_open_on_phone
-                                    )
-                                ),
-                                onClick = clickable(id = ID_OPENONPHONE),
-                                iconContent = {
-                                    icon(ID_OPENONPHONE)
-                                }
-                            )
-                        }
-                    )
-                }
-
-                else -> {
-                    primaryLayout(
-                        titleSlot = {
-                            text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
-                        },
-                        mainSlot = {
-                            textDataCard(
-                                onClick = clickable(
-                                    action = MediaPlayerTileRenderer.getTapAction(context)
-                                ),
-                                width = expand(),
-                                height = expand(),
-                                title = {
-                                    text(
-                                        text = context.getString(R.string.status_disconnected).layoutString,
-                                        typography = BODY_MEDIUM,
-                                        maxLines = 3
-                                    )
-                                },
-                                colors = filledTonalCardColors(),
-                                style = DataCardStyle.smallDataCardStyle()
-                            )
-                        },
-                        bottomSlot = {
-                            iconEdgeButton(
-                                modifier = LayoutModifier.contentDescription(context.getString(R.string.status_disconnected)),
-                                onClick = clickable(id = ID_PHONEDISCONNECTED),
-                                iconContent = {
-                                    icon(ID_PHONEDISCONNECTED)
-                                }
-                            )
-                        }
-                    )
-                }
-            }
-        } else if (state.isEmpty || state.playbackState == null || state.playbackState == PlaybackState.NONE) {
-            primaryLayout(
-                titleSlot = {
-                    text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
-                },
-                mainSlot = {
-                    textDataCard(
-                        onClick = clickable(
-                            action = MediaPlayerTileRenderer.getTapAction(context)
-                        ),
-                        width = expand(),
-                        height = expand(),
-                        title = {
-                            text(
-                                text = context.getString(R.string.message_playback_stopped).layoutString,
-                                typography = BODY_MEDIUM,
-                                maxLines = 3
-                            )
-                        },
-                        colors = filledTonalCardColors(),
-                        style = DataCardStyle.smallDataCardStyle()
-                    )
-                },
-                bottomSlot = {
-                    textEdgeButton(
-                        onClick = clickable(id = PlayerAction.PLAY.name),
-                        labelContent = {
-                            text(context.getString(R.string.action_play).layoutString)
-                        }
-                    )
-                }
-            )
-        } else {
-            Box.Builder()
-                .setWidth(expand())
-                .setHeight(expand())
-                .addContent(
-                    Image.Builder()
-                        .setResourceId(ID_ARTWORK)
-                        .setWidth(expand())
-                        .setHeight(expand())
-                        .setContentScaleMode(CONTENT_SCALE_MODE_FIT)
-                        .build()
-                )
-                .addContent(
-                    Box.Builder()
-                        .setWidth(expand())
-                        .setHeight(expand())
-                        .setModifiers(
-                            Modifiers.Builder()
-                                .setBackground(
-                                    Background.Builder()
-                                        .setColor(
-                                            ColorProp.Builder(0xAA000000.toInt())
-                                                .build()
-                                        )
-                                        .build()
+    if (state.connectionStatus != WearConnectionStatus.CONNECTED) {
+        when (state.connectionStatus) {
+            WearConnectionStatus.APPNOTINSTALLED -> {
+                primaryLayout(
+                    titleSlot = {
+                        text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
+                    },
+                    mainSlot = {
+                        textDataCard(
+                            onClick = clickable(
+                                action = MediaPlayerTileRenderer.getTapAction(context)
+                            ),
+                            width = expand(),
+                            height = expand(),
+                            title = {
+                                text(
+                                    text = context.getString(R.string.error_notinstalled).layoutString,
+                                    typography = BODY_MEDIUM,
+                                    maxLines = 3
                                 )
-                                .build()
+                            },
+                            colors = filledTonalCardColors(),
+                            style = DataCardStyle.smallDataCardStyle()
                         )
-                        .addContent(
-                            Column.Builder()
-                                .setWidth(expand())
-                                .setHeight(expand())
-                                .addContent(
-                                    Box.Builder()
-                                        .setWidth(expand())
-                                        .setHeight(
-                                            WrappedDimensionProp.Builder()
-                                                .apply {
-                                                    if (deviceParameters.isLargeHeight()) {
-                                                        setMinimumSize(dp(0f))
-                                                    } else {
-                                                        setMinimumSize(dp(68f))
-                                                    }
-                                                }
-                                                .build()
+                    },
+                    bottomSlot = {
+                        iconEdgeButton(
+                            modifier = LayoutModifier.contentDescription(
+                                context.getString(
+                                    gmsBaseRes.string.common_open_on_phone
+                                )
+                            ),
+                            onClick = clickable(id = ID_OPENONPHONE),
+                            iconContent = {
+                                icon(
+                                    resource = imageResource(
+                                        androidImage = androidImageResource(
+                                            gmsBaseRes.drawable.common_full_open_on_phone
                                         )
-                                        .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-                                        .setVerticalAlignment(VERTICAL_ALIGN_BOTTOM)
-                                        .setModifiers(
-                                            Modifiers.Builder()
-                                                .setPadding(
-                                                    padding(
-                                                        top = deviceParameters.getScreenSizeInDpFromPercentage(
-                                                            if (deviceParameters.isLargeHeight()) {
-                                                                13.2f
-                                                            } else {
-                                                                12f
-                                                            }
-                                                        ),
-                                                        bottom = deviceParameters.getScreenSizeInDpFromPercentage(
-                                                            if (deviceParameters.isLargeHeight()) {
-                                                                6f
-                                                            } else {
-                                                                2f
-                                                            }
-                                                        ),
-                                                    )
-                                                )
-                                                .build()
+                                    ),
+                                    protoLayoutResourceId = ID_OPENONPHONE
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+
+            else -> {
+                primaryLayout(
+                    titleSlot = {
+                        text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
+                    },
+                    mainSlot = {
+                        textDataCard(
+                            onClick = clickable(
+                                action = MediaPlayerTileRenderer.getTapAction(context)
+                            ),
+                            width = expand(),
+                            height = expand(),
+                            title = {
+                                text(
+                                    text = context.getString(R.string.status_disconnected).layoutString,
+                                    typography = BODY_MEDIUM,
+                                    maxLines = 3
+                                )
+                            },
+                            colors = filledTonalCardColors(),
+                            style = DataCardStyle.smallDataCardStyle()
+                        )
+                    },
+                    bottomSlot = {
+                        iconEdgeButton(
+                            modifier = LayoutModifier.contentDescription(context.getString(R.string.status_disconnected)),
+                            onClick = clickable(id = ID_PHONEDISCONNECTED),
+                            iconContent = {
+                                icon(
+                                    resource = imageResource(
+                                        androidImage = androidImageResource(
+                                            sharedRes.drawable.ic_phonelink_erase_white_24dp
                                         )
-                                        .addContent(
-                                            Column.Builder()
-                                                .setHeight(dp(38f))
+                                    ),
+                                    protoLayoutResourceId = ID_PHONEDISCONNECTED
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+        }
+    } else if (state.isEmpty || state.playbackState == null || state.playbackState == PlaybackState.NONE) {
+        primaryLayout(
+            titleSlot = {
+                text(text = context.getString(sharedRes.string.title_media_controller).layoutString)
+            },
+            mainSlot = {
+                textDataCard(
+                    onClick = clickable(
+                        action = MediaPlayerTileRenderer.getTapAction(context)
+                    ),
+                    width = expand(),
+                    height = expand(),
+                    title = {
+                        text(
+                            text = context.getString(R.string.message_playback_stopped).layoutString,
+                            typography = BODY_MEDIUM,
+                            maxLines = 3
+                        )
+                    },
+                    colors = filledTonalCardColors(),
+                    style = DataCardStyle.smallDataCardStyle()
+                )
+            },
+            bottomSlot = {
+                textEdgeButton(
+                    onClick = clickable(id = PlayerAction.PLAY.name),
+                    labelContent = {
+                        text(context.getString(R.string.action_play).layoutString)
+                    }
+                )
+            }
+        )
+    } else {
+        box(
+            width = expand(),
+            height = expand(),
+            contents = arrayOf(
+                Image.Builder(protoLayoutScope)
+                    .setImageResource(
+                        imageResource(
+                            inlineImage = inlineImageResource(
+                                compressedBytes = state.artwork ?: byteArrayOf(),
+                                widthPx = 300,
+                                heightPx = 300
+                            )
+                        ),
+                        ID_ARTWORK
+                    )
+                    .setWidth(expand())
+                    .setHeight(expand())
+                    .setContentScaleMode(CONTENT_SCALE_MODE_FIT)
+                    .build(),
+                box(
+                    width = expand(),
+                    height = expand(),
+                    modifier = LayoutModifier.background(color = 0xAA000000.argb),
+                    contents = arrayOf(
+                        column(
+                            width = expand(),
+                            height = expand(),
+                            contents = arrayOf(
+                                box(
+                                    width = expand(),
+                                    height = WrappedDimensionProp.Builder()
+                                        .apply {
+                                            if (deviceParameters.isLargeHeight()) {
+                                                setMinimumSize(dp(0f))
+                                            } else {
+                                                setMinimumSize(dp(68f))
+                                            }
+                                        }
+                                        .build(),
+                                    horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+                                    verticalAlignment = VERTICAL_ALIGN_BOTTOM,
+                                    modifier = LayoutModifier.padding(
+                                        top = deviceParameters.getScreenSizeInDpFromPercentage(
+                                            if (deviceParameters.isLargeHeight()) {
+                                                13.2f
+                                            } else {
+                                                12f
+                                            }
+                                        ),
+                                        bottom = deviceParameters.getScreenSizeInDpFromPercentage(
+                                            if (deviceParameters.isLargeHeight()) {
+                                                6f
+                                            } else {
+                                                2f
+                                            }
+                                        ),
+                                    ),
+                                    contents = arrayOf(
+                                        column(
+                                            height = dp(38f),
+                                            contents = mutableListOf<LayoutElement>()
                                                 .apply {
                                                     if (!state.title.isNullOrBlank()) {
-                                                        addContent(
-                                                            Box.Builder()
-                                                                .setWidth(
-                                                                    dp(
-                                                                        deviceParameters.getScreenWidthInDpFromPercentage(
-                                                                            66.72f
-                                                                        )
+                                                        add(
+                                                            box(
+                                                                width = dp(
+                                                                    deviceParameters.getScreenWidthInDpFromPercentage(
+                                                                        66.72f
                                                                     )
-                                                                )
-                                                                .setHeight(dp(20f))
-                                                                .setHorizontalAlignment(
-                                                                    HORIZONTAL_ALIGN_CENTER
-                                                                )
-                                                                .addContent(
+                                                                ),
+                                                                height = dp(20f),
+                                                                horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+                                                                contents = arrayOf(
                                                                     text(
                                                                         text = state.title.layoutString,
                                                                         maxLines = 1,
@@ -307,29 +306,25 @@ internal fun MediaPlayerTileLayout(
                                                                         color = colorScheme.onSurface
                                                                     )
                                                                 )
-                                                                .build()
+                                                            )
                                                         )
                                                     }
 
                                                     if (!state.artist.isNullOrBlank()) {
-                                                        addContent(
-                                                            Box.Builder()
-                                                                .setWidth(
-                                                                    dp(
-                                                                        deviceConfiguration.getScreenWidthInDpFromPercentage(
-                                                                            if (deviceConfiguration.isLargeWidth()) {
-                                                                                71f
-                                                                            } else {
-                                                                                75f
-                                                                            }
-                                                                        )
+                                                        add(
+                                                            box(
+                                                                width = dp(
+                                                                    deviceConfiguration.getScreenWidthInDpFromPercentage(
+                                                                        if (deviceConfiguration.isLargeWidth()) {
+                                                                            71f
+                                                                        } else {
+                                                                            75f
+                                                                        }
                                                                     )
-                                                                )
-                                                                .setHeight(dp(18f))
-                                                                .setHorizontalAlignment(
-                                                                    HORIZONTAL_ALIGN_CENTER
-                                                                )
-                                                                .addContent(
+                                                                ),
+                                                                height = dp(18f),
+                                                                horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+                                                                contents = arrayOf(
                                                                     text(
                                                                         text = state.artist.layoutString,
                                                                         maxLines = 1,
@@ -339,62 +334,58 @@ internal fun MediaPlayerTileLayout(
                                                                         color = colorScheme.onSurface
                                                                     )
                                                                 )
-                                                                .build()
+                                                            )
                                                         )
                                                     }
                                                 }
-                                                .build()
+                                                .toTypedArray()
                                         )
-                                        .build()
-                                )
-                                .addContent(
-                                    Box.Builder()
-                                        .setWidth(expand())
-                                        .setHeight(
-                                            WrappedDimensionProp.Builder()
-                                                .apply {
-                                                    if (deviceParameters.isLargeHeight()) {
-                                                        setMinimumSize(dp(80f))
-                                                    } else {
-                                                        setMinimumSize(dp(64f))
-                                                    }
-                                                }
-                                                .build()
-                                        )
-                                        .addContent(
-                                            buttonGroup(
-                                                height = middleButtonSize(),
-                                                width = expand(),
-                                                spacing = 0f
-                                            ) {
-                                                buttonGroupItem {
-                                                    PlayerButton(action = PlayerAction.PREVIOUS)
-                                                }
-
-                                                buttonGroupItem {
-                                                    PlayPauseButton(state)
-                                                }
-
-                                                buttonGroupItem {
-                                                    PlayerButton(action = PlayerAction.NEXT)
-                                                }
+                                    )
+                                ),
+                                box(
+                                    width = expand(),
+                                    height = WrappedDimensionProp.Builder()
+                                        .apply {
+                                            if (deviceParameters.isLargeHeight()) {
+                                                setMinimumSize(dp(80f))
+                                            } else {
+                                                setMinimumSize(dp(64f))
                                             }
-                                        )
-                                        .build()
+                                        }
+                                        .build(),
+                                    contents = arrayOf(
+                                        buttonGroup(
+                                            height = middleButtonSize(),
+                                            width = expand(),
+                                            spacing = 0f
+                                        ) {
+                                            buttonGroupItem {
+                                                PlayerButton(action = PlayerAction.PREVIOUS)
+                                            }
+
+                                            buttonGroupItem {
+                                                PlayPauseButton(state)
+                                            }
+
+                                            buttonGroupItem {
+                                                PlayerButton(action = PlayerAction.NEXT)
+                                            }
+                                        }
+                                    )
+                                ),
+                                box(
+                                    width = expand(),
+                                    height = weight(1f),
+                                    contents = arrayOf(
+                                        SettingsButtonLayout(state)
+                                    )
                                 )
-                                .addContent(
-                                    Box.Builder()
-                                        .setWidth(expand())
-                                        .setHeight(weight(1f))
-                                        .addContent(SettingsButtonLayout(state))
-                                        .build()
-                                )
-                                .build()
+                            )
                         )
-                        .build()
+                    )
                 )
-                .build()
-        }
+            )
+        )
     }
 
 private fun MaterialScope.SettingsButtonLayout(
@@ -404,82 +395,68 @@ private fun MaterialScope.SettingsButtonLayout(
         val isLargeWidth = deviceConfiguration.isLargeWidth()
         val horizontalSpacerPercentage = if (isLargeWidth) 11f else 14.5f
 
-        Box.Builder()
-            .setWidth(expand())
-            .setHeight(expand())
-            .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-            .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-            .addContent(
-                Row.Builder()
-                    .setWidth(expand())
-                    .setHeight(expand())
-                    .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-                    .setModifiers(
-                        Modifiers.Builder()
-                            .setPadding(
-                                padding(
-                                    bottom = deviceConfiguration.getScreenSizeInDpFromPercentage(
-                                        1.2f
-                                    )
+        box(
+            width = expand(),
+            height = expand(),
+            verticalAlignment = VERTICAL_ALIGN_CENTER,
+            horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+            contents = arrayOf(
+                row(
+                    modifier = LayoutModifier.padding(
+                        bottom = deviceConfiguration.getScreenSizeInDpFromPercentage(
+                            1.2f
+                        )
+                    ),
+                    width = expand(),
+                    height = expand(),
+                    verticalAlignment = VERTICAL_ALIGN_CENTER,
+                    contents = arrayOf(
+                        spacer(
+                            width = dp(
+                                deviceConfiguration.getScreenWidthInDpFromPercentage(
+                                    horizontalSpacerPercentage
                                 )
                             )
-                            .build()
-                    )
-                    .addContent(
-                        Spacer.Builder()
-                            .setWidth(
-                                dp(
-                                    deviceConfiguration.getScreenWidthInDpFromPercentage(
-                                        horizontalSpacerPercentage
-                                    )
+                        ),
+                        VolumeButton(PlayerAction.VOL_DOWN),
+                        BrandIcon(state.appIcon),
+                        VolumeButton(PlayerAction.VOL_UP),
+                        spacer(
+                            width = dp(
+                                deviceConfiguration.getScreenWidthInDpFromPercentage(
+                                    horizontalSpacerPercentage
                                 )
                             )
-                            .build()
+                        )
                     )
-                    .addContent(VolumeButton(PlayerAction.VOL_DOWN))
-                    .addContent(BrandIcon(ID_APPICON))
-                    .addContent(VolumeButton(PlayerAction.VOL_UP))
-                    .addContent(
-                        Spacer.Builder()
-                            .setWidth(
-                                dp(
-                                    deviceConfiguration.getScreenWidthInDpFromPercentage(
-                                        horizontalSpacerPercentage
-                                    )
-                                )
-                            )
-                            .build()
-                    )
-                    .build()
+                )
             )
-            .build()
+        )
     } else {
-        Box.Builder()
-            .setWidth(expand())
-            .setHeight(expand())
-            .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-            .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-            .addContent(
-                Row.Builder()
-                    .setWidth(expand())
-                    .setHeight(expand())
-                    .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-                    .addContent(
-                        Spacer.Builder()
-                            .setWidth(dp(deviceConfiguration.getScreenWidthInDpFromPercentage(11f)))
-                            .build()
+        box(
+            width = expand(),
+            height = expand(),
+            verticalAlignment = VERTICAL_ALIGN_CENTER,
+            horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+            contents = arrayOf(
+                row(
+                    width = expand(),
+                    height = expand(),
+                    verticalAlignment = VERTICAL_ALIGN_CENTER,
+                    contents = arrayOf(
+                        spacer(
+                            width = dp(deviceConfiguration.getScreenWidthInDpFromPercentage(11f))
+                        ),
+                        VolumeButton(PlayerAction.VOL_DOWN),
+                        BrandIcon(state.appIcon),
+                        VolumeButton(PlayerAction.VOL_UP),
+                        spacer(
+                            width = dp(deviceConfiguration.getScreenWidthInDpFromPercentage(11f))
+                        )
                     )
-                    .addContent(VolumeButton(PlayerAction.VOL_DOWN))
-                    .addContent(BrandIcon(ID_APPICON))
-                    .addContent(VolumeButton(PlayerAction.VOL_UP))
-                    .addContent(
-                        Spacer.Builder()
-                            .setWidth(dp(deviceConfiguration.getScreenWidthInDpFromPercentage(11f)))
-                            .build()
-                    )
-                    .build()
+                )
             )
-            .build()
+        )
     }
 }
 
@@ -561,26 +538,24 @@ private fun MaterialScope.PlayerButton(
     val buttonPadding = getSideButtonsPadding(
         isLeftButton = action == PlayerAction.PREVIOUS
     )
+    val resource = getResourceForPlayerAction(action)
 
-    return Box.Builder()
-        .setModifiers(
-            Modifiers.Builder()
-                .setPadding(buttonPadding)
-                .build()
-        )
-        .setWidth(expand())
-        .setHeight(expand())
-        .addContent(
-            iconButton(
-                onClick = clickable(id = action.name),
-                width = expand(),
-                height = expand(),
-                iconContent = {
-                    icon(getResourceIdForPlayerAction(action))
-                }
-            )
-        )
-        .build()
+    return box(
+        iconButton(
+            onClick = clickable(id = action.name),
+            width = expand(),
+            height = expand(),
+            iconContent = {
+                icon(
+                    resource = imageResource(androidImage = androidImageResource(resource.second)),
+                    protoLayoutResourceId = resource.first
+                )
+            }
+        ),
+        modifier = LayoutModifier.padding(buttonPadding),
+        width = expand(),
+        height = expand(),
+    )
 }
 
 private fun MaterialScope.PlayPauseButton(
@@ -594,40 +569,33 @@ private fun MaterialScope.PlayPauseButton(
         PlayerAction.PAUSE
     }
 
-    val contentSize = if (deviceConfiguration.isLargeHeight()) {
-        80f
-    } else {
-        64f
-    }
+    val resource = getResourceForPlayerAction(action)
 
-    val playerButtonContent = Box.Builder()
-        .setModifiers(
-            Modifiers.Builder()
-                .build()
+    val playerButtonContent = box(
+        iconButton(
+            onClick = clickable(id = action.name),
+            width = dp(middleButtonSize.value - 14f),
+            height = dp(middleButtonSize.value - 14f),
+            iconContent = {
+                icon(
+                    resource = imageResource(androidImage = androidImageResource(resource.second)),
+                    protoLayoutResourceId = resource.first
+                )
+            }
         )
-        .addContent(
-            iconButton(
-                onClick = clickable(id = action.name),
-                width = dp(middleButtonSize.value - 14f),
-                height = dp(middleButtonSize.value - 14f),
-                iconContent = {
-                    icon(getResourceIdForPlayerAction(action))
-                }
-            )
-        )
-        .build()
+    )
 
     return if (deviceConfiguration.supportsDynamicValue() && state.positionState != null) {
         val actualPercent =
             state.positionState.currentPositionMs.toFloat() / state.positionState.durationMs.toFloat()
 
-        Box.Builder()
-            .setWidth(WrappedDimensionProp.Builder().setMinimumSize(middleButtonSize).build())
-            .setHeight(WrappedDimensionProp.Builder().setMinimumSize(middleButtonSize).build())
-            .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-            .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
-            .addContent(playerButtonContent)
-            .addContent(
+        box(
+            width = WrappedDimensionProp.Builder().setMinimumSize(middleButtonSize).build(),
+            height = WrappedDimensionProp.Builder().setMinimumSize(middleButtonSize).build(),
+            horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+            verticalAlignment = VERTICAL_ALIGN_CENTER,
+            contents = arrayOf(
+                playerButtonContent,
                 circularProgressIndicator(
                     staticProgress = actualPercent,
                     dynamicProgress = if (state.playbackState == PlaybackState.PLAYING) {
@@ -685,7 +653,7 @@ private fun MaterialScope.PlayPauseButton(
                     )
                 )
             )
-            .build()
+        )
     } else {
         playerButtonContent
     }
@@ -693,86 +661,84 @@ private fun MaterialScope.PlayPauseButton(
 
 private fun MaterialScope.VolumeButton(
     action: PlayerAction
-): LayoutElement = Box.Builder()
-    .setWidth(weight(1f))
-    .setHeight(expand())
-    .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-    .setVerticalAlignment(
-        if (deviceConfiguration.screenShape == SCREEN_SHAPE_ROUND || deviceConfiguration.squareNotSupported()) {
+): LayoutElement {
+    val resource = getResourceForPlayerAction(action)
+
+    return box(
+        width = weight(1f),
+        height = expand(),
+        horizontalAlignment = HORIZONTAL_ALIGN_CENTER,
+        verticalAlignment = if (deviceConfiguration.screenShape == SCREEN_SHAPE_ROUND || deviceConfiguration.squareNotSupported()) {
             VERTICAL_ALIGN_TOP
         } else {
             VERTICAL_ALIGN_CENTER
-        }
-    )
-    .addContent(
-        Box.Builder()
-            .setWidth(getSettingsIconWidth())
-            .setHeight(getSettingsIconHeight())
-            .setModifiers(
-                Modifiers.Builder()
-                    .setBackground(
-                        Background.Builder()
-                            .setColor(
-                                ColorProp.Builder(
-                                    ColorUtils.setAlphaComponent(
-                                        colorScheme.onSurface.staticArgb,
-                                        (0xFF * 0.24f).toInt()
-                                    )
-                                ).build()
-                            )
-                            .setCorner(
-                                Corner.Builder()
-                                    .setRadius(dp(22f))
-                                    .build()
-                            )
-                            .build()
-                    )
-                    .setClickable(
-                        Clickable.Builder()
-                            .setId(action.name)
-                            .setOnClick(
-                                ActionBuilders.LoadAction.Builder()
-                                    .build()
-                            )
-                            .build()
-                    )
-                    .build()
-            )
-            .addContent(
+        },
+        contents = arrayOf(
+            box(
                 icon(
-                    protoLayoutResourceId = getResourceIdForPlayerAction(action),
+                    resource = imageResource(androidImage = androidImageResource(resource.second)),
+                    protoLayoutResourceId = resource.first,
                     width = dp(20f),
                     height = dp(20f),
                     tintColor = colorScheme.onSurface
-                )
+                ),
+                width = getSettingsIconWidth(),
+                height = getSettingsIconHeight(),
+                modifier = LayoutModifier
+                    .background(
+                        ColorUtils.setAlphaComponent(
+                            colorScheme.onSurface.staticArgb,
+                            (0xFF * 0.24f).toInt()
+                        ).argb
+                    )
+                    .clip(
+                        Corner.Builder()
+                            .setRadius(dp(22f))
+                            .build()
+                    )
+                    .clickable(
+                        id = action.name,
+                        action = loadAction()
+                    )
             )
-            .build()
-    )
-    .build()
-
-private fun MaterialScope.BrandIcon(
-    resourceId: String
-): LayoutElement = Box.Builder()
-    .setWidth(weight(1f))
-    .setHeight(expand())
-    .apply {
-        if (deviceConfiguration.screenShape == SCREEN_SHAPE_ROUND || deviceConfiguration.squareNotSupported()) {
-            setModifiers(
-                Modifiers.Builder()
-                    .setPadding(padding(bottom = deviceConfiguration.screenHeightDp * 0.03f))
-                    .build()
-            )
-            setVerticalAlignment(VERTICAL_ALIGN_BOTTOM)
-        }
-    }
-    .addContent(
-        icon(
-            protoLayoutResourceId = resourceId,
-            width = getSettingsIconHeight(),
-            height = getSettingsIconHeight()
         )
     )
-    .build()
+}
+
+private fun MaterialScope.BrandIcon(
+    compressedBytes: ByteArray? = byteArrayOf()
+): LayoutElement {
+    val size = context.dpToPx(24f).toInt()
+
+    return box(
+        width = weight(1f),
+        height = expand(),
+        modifier = if (deviceConfiguration.screenShape == SCREEN_SHAPE_ROUND || deviceConfiguration.squareNotSupported()) {
+            LayoutModifier.padding(bottom = deviceConfiguration.screenHeightDp * 0.03f)
+        } else {
+            null
+        },
+        verticalAlignment = if (deviceConfiguration.screenShape == SCREEN_SHAPE_ROUND || deviceConfiguration.squareNotSupported()) {
+            VERTICAL_ALIGN_BOTTOM
+        } else {
+            VERTICAL_ALIGN_UNDEFINED
+        },
+        contents = arrayOf(
+            icon(
+                resource = imageResource(
+                    inlineImage = inlineImageResource(
+                        compressedBytes = compressedBytes ?: byteArrayOf(),
+                        widthPx = size,
+                        heightPx = size
+                    )
+                ),
+                protoLayoutResourceId = ID_APPICON,
+                width = getSettingsIconHeight(),
+                height = getSettingsIconHeight()
+            )
+        )
+    )
+}
 
 private fun MaterialScope.getSettingsIconHeight(): DimensionBuilders.DpProp {
     return if (!deviceConfiguration.isSmallWatch()) {
@@ -790,14 +756,14 @@ private fun MaterialScope.getSettingsIconWidth(): DimensionBuilders.DpProp {
     }
 }
 
-private fun getResourceIdForPlayerAction(action: PlayerAction): String {
+private fun getResourceForPlayerAction(action: PlayerAction): Pair<String, Int> {
     return when (action) {
-        PlayerAction.PLAY -> ID_PLAY
-        PlayerAction.PAUSE -> ID_PAUSE
-        PlayerAction.PREVIOUS -> ID_PREVIOUS
-        PlayerAction.NEXT -> ID_SKIP
-        PlayerAction.VOL_UP -> ID_VOL_UP
-        PlayerAction.VOL_DOWN -> ID_VOL_DOWN
+        PlayerAction.PLAY -> ID_PLAY to sharedRes.drawable.ic_play_arrow_white_24dp
+        PlayerAction.PAUSE -> ID_PAUSE to sharedRes.drawable.ic_baseline_pause_24
+        PlayerAction.PREVIOUS -> ID_PREVIOUS to sharedRes.drawable.ic_baseline_skip_previous_24
+        PlayerAction.NEXT -> ID_SKIP to sharedRes.drawable.ic_baseline_skip_next_24
+        PlayerAction.VOL_UP -> ID_VOL_UP to sharedRes.drawable.ic_volume_up_white_24dp
+        PlayerAction.VOL_DOWN -> ID_VOL_DOWN to sharedRes.drawable.ic_baseline_volume_down_24
     }
 }
 
@@ -823,11 +789,23 @@ private fun MediaPlayerTilePreview(context: Context): TilePreviewData {
                 ?.toByteArray()
         }
     )
+    val renderer = MediaPlayerTileRenderer(context, debugResourceMode = true)
 
-    return tileRendererPreviewData(
-        renderer = MediaPlayerTileRenderer(context, debugResourceMode = true),
-        tileState = state,
-        resourceState = state
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
     )
 }
 
@@ -841,11 +819,23 @@ private fun MediaPlayerEmptyTilePreview(context: Context): TilePreviewData {
         audioStreamState = null,
         artwork = null
     )
+    val renderer = MediaPlayerTileRenderer(context, debugResourceMode = true)
 
-    return tileRendererPreviewData(
-        renderer = MediaPlayerTileRenderer(context, debugResourceMode = true),
-        tileState = state,
-        resourceState = state
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
     )
 }
 
@@ -864,10 +854,22 @@ private fun MediaPlayerNotPlayingTilePreview(context: Context): TilePreviewData 
                 ?.toByteArray()
         }
     )
+    val renderer = MediaPlayerTileRenderer(context, debugResourceMode = true)
 
-    return tileRendererPreviewData(
-        renderer = MediaPlayerTileRenderer(context, debugResourceMode = true),
-        tileState = state,
-        resourceState = state,
+    return TilePreviewData(
+        onTileRequest = { request ->
+            TilePreviewHelper
+                .singleTimelineEntryTileBuilder(
+                    layoutElement = materialScopeWithResources(
+                        context = context,
+                        protoLayoutScope = request.scope,
+                        deviceConfiguration = request.deviceConfiguration
+                    ) {
+                        with(renderer) {
+                            renderTile(state, request.deviceConfiguration)
+                        }
+                    }
+                ).build()
+        }
     )
 }
