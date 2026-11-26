@@ -21,8 +21,11 @@ import com.thewizrd.shared_resources.media.BrowseMediaItems
 import com.thewizrd.shared_resources.media.CustomControls
 import com.thewizrd.shared_resources.media.MediaPlayerState
 import com.thewizrd.shared_resources.media.PlaybackState
+import com.thewizrd.shared_resources.media.PlayerActions
 import com.thewizrd.shared_resources.media.PositionState
 import com.thewizrd.shared_resources.media.QueueItems
+import com.thewizrd.shared_resources.media.RatingState
+import com.thewizrd.shared_resources.media.RepeatMode
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.shared_resources.utils.booleanToBytes
@@ -83,6 +86,7 @@ data class Media(
     val title: String? = null,
     val artist: String? = null,
     val artworkBitmap: BitmapWrapper? = null,
+    val ratingState: RatingState? = null,
 ) {
     fun isEmpty(): Boolean = title.isNullOrEmpty() && artist.isNullOrEmpty()
 
@@ -91,7 +95,11 @@ data class Media(
 
 data class PlayerState(
     val playbackState: PlaybackState = PlaybackState.NONE,
-    val positionState: PositionState? = null
+    val positionState: PositionState? = null,
+    val isLiveOrRadio: Boolean = false,
+    val playerActions: List<PlayerActions> = emptyList(),
+    val isShuffleEnabled: Boolean? = null,
+    val repeatMode: RepeatMode? = null,
 )
 
 data class MediaPagerState(
@@ -507,17 +515,22 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
         val title = playerState?.mediaMetaData?.title
         val artist = playerState?.mediaMetaData?.artist
         val positionState = playerState?.mediaMetaData?.positionState
+        val isLiveOrRadio = playerState?.isLiveOrRadio ?: false
 
         if (playbackState != PlaybackState.NONE) {
             viewModelState.update {
                 it.copy(
                     playerState = it.playerState.copy(
                         playbackState = playbackState,
-                        positionState = positionState
+                        positionState = positionState,
+                        isLiveOrRadio = isLiveOrRadio,
+                        isShuffleEnabled = playerState?.isShuffleEnabled,
+                        repeatMode = playerState?.repeatMode
                     ),
                     media = it.media.copy(
                         title = title,
-                        artist = artist
+                        artist = artist,
+                        ratingState = playerState?.mediaMetaData?.ratingState
                     ),
                     isLoading = false,
                     isPlaybackLoading = playbackState == PlaybackState.LOADING
@@ -550,6 +563,10 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
         requestMediaAction(if (play) MediaHelper.MediaPlayPath else MediaHelper.MediaPausePath)
     }
 
+    fun requestStopAction() {
+        requestMediaAction(MediaHelper.MediaStopPath)
+    }
+
     fun requestSkipToPreviousAction() {
         requestMediaAction(MediaHelper.MediaPreviousPath)
     }
@@ -572,6 +589,23 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
 
     fun requestSetVolume(value: Int) {
         requestMediaAction(MediaHelper.MediaSetVolumePath, value.intToBytes())
+    }
+
+    fun requestSeek(value: Int) {
+        requestMediaAction(MediaHelper.MediaActionSeekPath, value.intToBytes())
+    }
+
+    fun requestSetRating(rating: RatingState) {
+        val eventData = JSONParser.serializer(rating, RatingState::class.java).stringToBytes()
+        requestMediaAction(MediaHelper.MediaActionSetRatingPath, eventData)
+    }
+
+    fun requestSetShuffleMode(enabled: Boolean) {
+        requestMediaAction(MediaHelper.MediaActionSetShuffleModePath, enabled.booleanToBytes())
+    }
+
+    fun requestSetRepeatMode(mode: RepeatMode) {
+        requestMediaAction(MediaHelper.MediaActionSetRepeatModePath, mode.value.intToBytes())
     }
 
     private fun requestMediaAction(path: String, data: ByteArray? = null) {
@@ -614,6 +648,9 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
                 mediaCustomItems = mediaItems ?: emptyList(),
                 pagerState = it.pagerState.copy(
                     supportsCustomActions = !mediaItems.isNullOrEmpty()
+                ),
+                playerState = it.playerState.copy(
+                    playerActions = customControls?.playerActions ?: emptyList()
                 )
             )
         }

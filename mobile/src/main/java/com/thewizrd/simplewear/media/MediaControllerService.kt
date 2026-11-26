@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.thewizrd.simplewear.media
 
 import android.annotation.SuppressLint
@@ -27,6 +29,7 @@ import android.os.PowerManager
 import android.provider.MediaStore
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.RatingCompat
 import android.support.v4.media.session.MediaControllerCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -57,14 +60,19 @@ import com.thewizrd.shared_resources.media.MediaItem
 import com.thewizrd.shared_resources.media.MediaMetaData
 import com.thewizrd.shared_resources.media.MediaPlayerState
 import com.thewizrd.shared_resources.media.PlaybackState
+import com.thewizrd.shared_resources.media.PlayerActions
 import com.thewizrd.shared_resources.media.PositionState
 import com.thewizrd.shared_resources.media.QueueItem
 import com.thewizrd.shared_resources.media.QueueItems
+import com.thewizrd.shared_resources.media.RatingState
+import com.thewizrd.shared_resources.media.RatingType
+import com.thewizrd.shared_resources.media.RepeatMode
 import com.thewizrd.shared_resources.utils.ContextUtils.dpToPx
 import com.thewizrd.shared_resources.utils.ImageUtils
 import com.thewizrd.shared_resources.utils.ImageUtils.toByteArray
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.Logger
+import com.thewizrd.shared_resources.utils.bytesToBool
 import com.thewizrd.shared_resources.utils.bytesToInt
 import com.thewizrd.shared_resources.utils.bytesToString
 import com.thewizrd.shared_resources.utils.sequenceEqual
@@ -90,6 +98,7 @@ import timber.log.Timber
 import java.lang.reflect.Type
 import java.util.Stack
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import com.thewizrd.shared_resources.R as sharedRes
@@ -544,21 +553,27 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
             if (token == null) {
                 token = mBrowser!!.sessionToken
             }
-            mController = MediaControllerCompat(this, token)
-            mController!!.registerCallback(mCallback, mMainHandler) // This has to be on main thread
 
-            // Force update on connect
-            mCallback.onPlaybackStateChanged(mController!!.playbackState)
-            mCallback.onMetadataChanged(mController!!.metadata)
-            mCallback.onAudioInfoChanged(mController!!.playbackInfo)
+            if (mController?.sessionToken != token) {
+                mController = MediaControllerCompat(this, token)
+                mController!!.registerCallback(
+                    mCallback,
+                    mMainHandler
+                ) // This has to be on main thread
 
-            sendAppInfo()
+                // Force update on connect
+                mCallback.onPlaybackStateChanged(mController!!.playbackState)
+                mCallback.onMetadataChanged(mController!!.metadata)
+                mCallback.onAudioInfoChanged(mController!!.playbackInfo)
 
-            Logger.debug(TAG, "MediaControllerCompat created")
+                sendAppInfo()
+
+                Logger.debug(TAG, "MediaControllerCompat created")
+            }
             return true
         } catch (e: Exception) {
             // Failed to create MediaController from session token
-            Logger.debug(TAG, "MediaBrowser connection failed")
+            Logger.debug(TAG, e, "MediaBrowser connection failed")
             return false
         }
     }
@@ -589,8 +604,67 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
             }
 
             if (state != null) {
+                val actionList = mutableListOf<String>()
+                if ((state.actions and PlaybackStateCompat.ACTION_STOP) != 0L) actionList.add("ACTION_STOP")
+                if ((state.actions and PlaybackStateCompat.ACTION_PAUSE) != 0L) actionList.add("ACTION_PAUSE")
+                if ((state.actions and PlaybackStateCompat.ACTION_PLAY) != 0L) actionList.add("ACTION_PLAY")
+                if ((state.actions and PlaybackStateCompat.ACTION_REWIND) != 0L) actionList.add("ACTION_REWIND")
+                if ((state.actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS) != 0L) actionList.add(
+                    "ACTION_SKIP_TO_PREVIOUS"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT) != 0L) actionList.add(
+                    "ACTION_SKIP_TO_NEXT"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_FAST_FORWARD) != 0L) actionList.add(
+                    "ACTION_FAST_FORWARD"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SET_RATING) != 0L) actionList.add(
+                    "ACTION_SET_RATING"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SEEK_TO) != 0L) actionList.add("ACTION_SEEK_TO")
+                if ((state.actions and PlaybackStateCompat.ACTION_PLAY_PAUSE) != 0L) actionList.add(
+                    "ACTION_PLAY_PAUSE"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID) != 0L) actionList.add(
+                    "ACTION_PLAY_FROM_MEDIA_ID"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH) != 0L) actionList.add(
+                    "ACTION_PLAY_FROM_SEARCH"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM) != 0L) actionList.add(
+                    "ACTION_SKIP_TO_QUEUE_ITEM"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PLAY_FROM_URI) != 0L) actionList.add(
+                    "ACTION_PLAY_FROM_URI"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PREPARE) != 0L) actionList.add("ACTION_PREPARE")
+                if ((state.actions and PlaybackStateCompat.ACTION_PREPARE_FROM_MEDIA_ID) != 0L) actionList.add(
+                    "ACTION_PREPARE_FROM_MEDIA_ID"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PREPARE_FROM_SEARCH) != 0L) actionList.add(
+                    "ACTION_PREPARE_FROM_SEARCH"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_PREPARE_FROM_URI) != 0L) actionList.add(
+                    "ACTION_PREPARE_FROM_URI"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SET_REPEAT_MODE) != 0L) actionList.add(
+                    "ACTION_SET_REPEAT_MODE"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE) != 0L) actionList.add(
+                    "ACTION_SET_SHUFFLE_MODE"
+                )
+                if ((state.actions and PlaybackStateCompat.ACTION_SET_CAPTIONING_ENABLED) != 0L) actionList.add(
+                    "ACTION_SET_CAPTIONING_ENABLED"
+                )
+
+                Logger.debug(TAG, "Supported actions: ${state.actions} -> $actionList")
+                Logger.debug(
+                    TAG,
+                    "Supported custom actions: ${state.customActions.map { it.action }}"
+                )
+
                 mController?.let {
-                    mCustomControlsAdapter.setActions(it, state.actions, state.customActions)
+                    mCustomControlsAdapter.setActions(it, state)
                 }
             } else {
                 mCustomControlsAdapter.clearActions()
@@ -662,6 +736,15 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
         val playerState: MediaPlayerState
         var mediaMetaData: MediaMetaData? = null
         var artBitmap: Bitmap? = null
+        val isLiveOrRadio = mController?.isLikelyLiveBroadcastOrRadio() ?: false
+        val isShuffleEnabled =
+            mController?.let { it.shuffleMode != PlaybackStateCompat.SHUFFLE_MODE_NONE }
+        val repeatMode = when (mController?.repeatMode) {
+            PlaybackStateCompat.REPEAT_MODE_NONE -> RepeatMode.NONE
+            PlaybackStateCompat.REPEAT_MODE_ONE -> RepeatMode.ONE
+            PlaybackStateCompat.REPEAT_MODE_ALL -> RepeatMode.ALL
+            else -> null
+        }
 
         if (mediaMetadata != null && !mediaMetadata.isNullOrEmpty()) {
             artBitmap = mediaMetadata.getBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART)
@@ -680,17 +763,65 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
                 }
             }
 
+            val userRating: RatingCompat? =
+                mediaMetadata.getRating(MediaMetadataCompat.METADATA_KEY_USER_RATING)
+            val ratingType = userRating?.ratingStyle ?: RatingCompat.RATING_NONE
+
             mediaMetaData = MediaMetaData(
                 title = mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE)
                     ?: mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_TITLE),
                 artist = mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_ARTIST)
                     ?: mediaMetadata.getString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST),
-                positionState = positionState ?: PositionState()
+                positionState = positionState ?: PositionState(),
+                ratingState = when (ratingType) {
+                    RatingCompat.RATING_HEART -> RatingState(
+                        ratingType = RatingType.HEART,
+                        isHeartedOrThumbsUp = if (userRating?.isRated == true) {
+                            userRating.hasHeart()
+                        } else {
+                            null
+                        }
+                    )
+
+                    RatingCompat.RATING_THUMB_UP_DOWN -> RatingState(
+                        ratingType = RatingType.THUMB_UP_DOWN,
+                        isHeartedOrThumbsUp = if (userRating?.isRated == true) {
+                            userRating.isThumbUp
+                        } else {
+                            null
+                        }
+                    )
+
+                    RatingCompat.RATING_3_STARS -> RatingState(
+                        ratingType = RatingType.THREE_STARS,
+                        starOrPercentageRating = userRating?.starRating
+                    )
+
+                    RatingCompat.RATING_4_STARS -> RatingState(
+                        ratingType = RatingType.FOUR_STARS,
+                        starOrPercentageRating = userRating?.starRating
+                    )
+
+                    RatingCompat.RATING_5_STARS -> RatingState(
+                        ratingType = RatingType.FIVE_STARS,
+                        starOrPercentageRating = userRating?.starRating
+                    )
+
+                    RatingCompat.RATING_PERCENTAGE -> RatingState(
+                        ratingType = RatingType.PERCENTAGE,
+                        starOrPercentageRating = userRating?.starRating
+                    )
+
+                    else -> RatingState(ratingType = RatingType.NONE)
+                }
             )
 
             playerState = MediaPlayerState(
                 playbackState = stateName,
-                mediaMetaData = mediaMetaData
+                mediaMetaData = mediaMetaData,
+                isLiveOrRadio = isLiveOrRadio,
+                isShuffleEnabled = isShuffleEnabled,
+                repeatMode = repeatMode
             )
         } else {
             playerState = MediaPlayerState()
@@ -799,6 +930,10 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
                 if (!isNotificationListenerEnabled(messageEvent)) return
                 mController?.transportControls?.pause()
             }
+            MediaHelper.MediaStopPath -> {
+                if (!isNotificationListenerEnabled(messageEvent)) return
+                mController?.transportControls?.stop()
+            }
             MediaHelper.MediaPreviousPath -> {
                 if (!isNotificationListenerEnabled(messageEvent)) return
                 mController?.transportControls?.skipToPrevious()
@@ -901,6 +1036,83 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
             MediaHelper.MediaPlayerAppInfoPath -> {
                 if (!isNotificationListenerEnabled(messageEvent)) return
                 sendAppInfo()
+            }
+
+            MediaHelper.MediaActionSeekPath -> {
+                if (!isNotificationListenerEnabled(messageEvent)) return
+                val seekSeconds = messageEvent.data.bytesToInt()
+                mController?.run {
+                    val currentPosition = playbackState.position
+                    transportControls?.seekTo(
+                        currentPosition + TimeUnit.SECONDS.toMillis(
+                            seekSeconds.toLong()
+                        )
+                    )
+                }
+            }
+
+            MediaHelper.MediaActionSetRatingPath -> {
+                if (!isNotificationListenerEnabled(messageEvent)) return
+                val eventJson = messageEvent.data.bytesToString()
+                val rating = JSONParser.deserializer(eventJson, RatingState::class.java)
+                mController?.run {
+                    if (rating != null) {
+                        val ratingObj = when (rating.ratingType) {
+                            RatingType.NONE -> null
+                            RatingType.HEART -> rating.isHeartedOrThumbsUp?.let {
+                                RatingCompat.newHeartRating(it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_HEART)
+
+                            RatingType.THUMB_UP_DOWN -> rating.isHeartedOrThumbsUp?.let {
+                                RatingCompat.newThumbRating(it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_THUMB_UP_DOWN)
+
+                            RatingType.THREE_STARS -> rating.starOrPercentageRating?.let {
+                                RatingCompat.newStarRating(RatingCompat.RATING_3_STARS, it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_3_STARS)
+
+                            RatingType.FOUR_STARS -> rating.starOrPercentageRating?.let {
+                                RatingCompat.newStarRating(RatingCompat.RATING_4_STARS, it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_4_STARS)
+
+                            RatingType.FIVE_STARS -> rating.starOrPercentageRating?.let {
+                                RatingCompat.newStarRating(RatingCompat.RATING_5_STARS, it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_5_STARS)
+
+                            RatingType.PERCENTAGE -> rating.starOrPercentageRating?.let {
+                                RatingCompat.newPercentageRating(it)
+                            } ?: RatingCompat.newUnratedRating(RatingCompat.RATING_PERCENTAGE)
+                        }
+                        transportControls.setRating(ratingObj)
+                    }
+                }
+            }
+
+            MediaHelper.MediaActionSetShuffleModePath -> {
+                if (!isNotificationListenerEnabled(messageEvent)) return
+                val shuffleEnabled = messageEvent.data.bytesToBool()
+                mController?.run {
+                    transportControls?.setShuffleMode(
+                        if (shuffleEnabled) {
+                            PlaybackStateCompat.SHUFFLE_MODE_ALL
+                        } else {
+                            PlaybackStateCompat.SHUFFLE_MODE_NONE
+                        }
+                    )
+                }
+            }
+
+            MediaHelper.MediaActionSetRepeatModePath -> {
+                if (!isNotificationListenerEnabled(messageEvent)) return
+                val repeatModeValue = messageEvent.data.bytesToInt()
+                val repeatMode = when (RepeatMode.valueOf(repeatModeValue)) {
+                    RepeatMode.NONE -> PlaybackStateCompat.REPEAT_MODE_NONE
+                    RepeatMode.ONE -> PlaybackStateCompat.REPEAT_MODE_ONE
+                    RepeatMode.ALL -> PlaybackStateCompat.REPEAT_MODE_ALL
+                }
+                mController?.run {
+                    transportControls?.setRepeatMode(repeatMode)
+                }
             }
         }
     }
@@ -1043,6 +1255,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
 
     private inner class CustomControlsAdapter {
         private var mActions: List<PlaybackStateCompat.CustomAction> = emptyList()
+        private var mPlayerActions: List<PlayerActions> = emptyList()
         private var mControls: MediaControllerCompat.TransportControls? = null
         private var mMediaAppResources: Resources? = null
         private var supportsPlayFromSearch: Boolean = false
@@ -1056,7 +1269,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
 
                 if (!isActive) return@launch
 
-                if (mActions.isEmpty() && !supportsPlayFromSearch) {
+                if (mActions.isEmpty() && mPlayerActions.isEmpty() && !supportsPlayFromSearch) {
                     // Remove all items (datamap)
                     sendDataByChannel(
                         MediaHelper.MediaActionsPath,
@@ -1069,6 +1282,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
                 // Send action items to datamap
                 val actions =
                     ArrayList<ActionItem>(mActions.size + if (supportsPlayFromSearch) 1 else 0)
+                val playerActions = mPlayerActions.toList()
 
                 val iconSize = TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_DIP,
@@ -1122,7 +1336,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
 
                 Logger.debug(TAG, "Sending media custom actions")
 
-                val customControls = CustomControls(actions)
+                val customControls = CustomControls(actions, playerActions)
                 sendDataByChannel(
                     MediaHelper.MediaActionsPath,
                     customControls,
@@ -1143,8 +1357,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
 
         fun setActions(
             controller: MediaControllerCompat,
-            actions: Long,
-            customActions: List<PlaybackStateCompat.CustomAction>
+            playbackState: PlaybackStateCompat
         ) {
             mControls = controller.transportControls
 
@@ -1156,9 +1369,9 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
                 Timber.tag(TAG).e(it, "Failed to fetch resources from media app")
             }.getOrNull()
 
-            supportsPlayFromSearch = (actions and PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH) != 0L
-
-            mActions = customActions
+            mActions = playbackState.customActions
+            mPlayerActions = playbackState.getSupportedActions()
+            supportsPlayFromSearch = mPlayerActions.contains(PlayerActions.PLAY_FROM_SEARCH)
             onDatasetChanged()
         }
 
@@ -1167,6 +1380,7 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
             mMediaAppResources = null
             supportsPlayFromSearch = false
             mActions = emptyList()
+            mPlayerActions = emptyList()
             onDatasetChanged()
         }
     }
@@ -1382,5 +1596,26 @@ class MediaControllerService : Service(), MessageClient.OnMessageReceivedListene
 
     private fun MediaMetadataCompat?.isNullOrEmpty(): Boolean {
         return this?.size() == null || this.size() <= 0
+    }
+
+    private fun MediaControllerCompat.isLikelyLiveBroadcastOrRadio(): Boolean {
+        val duration = metadata?.getLong(MediaMetadataCompat.METADATA_KEY_DURATION) ?: -1L
+        val state = playbackState
+        val position = state?.position ?: PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN
+        val canSeek = ((state?.actions ?: 0L) and PlaybackStateCompat.ACTION_SEEK_TO) != 0L
+        val canSkip = ((state?.actions
+            ?: 0L) and (PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_SKIP_TO_NEXT)) != 0L
+
+        // 1. Explicit indeterminate duration or unknown position
+        if (duration <= 0L || position == PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN) {
+            return true
+        }
+
+        // 2. Active playback where seeking is explicitly disabled
+        if (state?.state == PlaybackStateCompat.STATE_PLAYING && !canSeek && !canSkip) {
+            return true
+        }
+
+        return false
     }
 }

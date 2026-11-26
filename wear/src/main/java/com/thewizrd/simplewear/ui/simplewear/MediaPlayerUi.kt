@@ -4,6 +4,7 @@ package com.thewizrd.simplewear.ui.simplewear
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.hardware.input.InputManager
 import android.widget.Toast
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -15,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +33,18 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.ThumbUpOffAlt
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOn
+import androidx.compose.material.icons.rounded.RepeatOneOn
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ShuffleOn
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -61,7 +74,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.InputDeviceCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -114,6 +129,7 @@ import com.google.android.horologist.compose.layout.rememberResponsiveColumnPadd
 import com.google.android.horologist.images.base.paintable.BitmapPaintable.Companion.asPaintable
 import com.google.android.horologist.media.model.PlaybackStateEvent
 import com.google.android.horologist.media.model.TimestampProvider
+import com.google.android.horologist.media.ui.components.controls.SeekButtonIncrement
 import com.google.android.horologist.media.ui.material3.components.ButtonGroupLayout
 import com.google.android.horologist.media.ui.material3.components.ButtonGroupLayoutDefaults
 import com.google.android.horologist.media.ui.material3.components.ambient.AmbientMediaControlButtons
@@ -127,6 +143,7 @@ import com.google.android.horologist.media.ui.material3.components.animated.Anim
 import com.google.android.horologist.media.ui.material3.components.animated.AnimatedSeekToNextButton
 import com.google.android.horologist.media.ui.material3.components.animated.AnimatedSeekToPreviousButton
 import com.google.android.horologist.media.ui.material3.components.background.ArtworkImageBackground
+import com.google.android.horologist.media.ui.material3.components.controls.MediaButtonDefaults
 import com.google.android.horologist.media.ui.material3.components.display.TextMediaDisplay
 import com.google.android.horologist.media.ui.material3.screens.player.PlayerScreen
 import com.google.android.horologist.media.ui.state.LocalTimestampProvider
@@ -139,7 +156,11 @@ import com.thewizrd.shared_resources.actions.AudioStreamState
 import com.thewizrd.shared_resources.actions.AudioStreamType
 import com.thewizrd.shared_resources.helpers.MediaHelper
 import com.thewizrd.shared_resources.helpers.WearConnectionStatus
+import com.thewizrd.shared_resources.media.MediaUtils
 import com.thewizrd.shared_resources.media.PlaybackState
+import com.thewizrd.shared_resources.media.PlayerActions
+import com.thewizrd.shared_resources.media.RatingType
+import com.thewizrd.shared_resources.media.RepeatMode
 import com.thewizrd.shared_resources.utils.JSONParser
 import com.thewizrd.shared_resources.utils.getSerializableCompat
 import com.thewizrd.simplewear.PhoneSyncActivity
@@ -171,6 +192,7 @@ import com.thewizrd.simplewear.ui.utils.MinContrastOfPrimaryVsBackground
 import com.thewizrd.simplewear.ui.utils.contrastAgainst
 import com.thewizrd.simplewear.ui.utils.rememberDominantColorState
 import com.thewizrd.simplewear.ui.utils.rememberFocusRequester
+import com.thewizrd.simplewear.utils.isInputSourceExists
 import com.thewizrd.simplewear.utils.wrapBitmap
 import com.thewizrd.simplewear.viewmodels.ConfirmationData
 import com.thewizrd.simplewear.viewmodels.ConfirmationViewModel
@@ -499,8 +521,47 @@ private fun MediaPlayerControlsPage(
     displayVolumeIndicatorEvents: Flow<Unit> = emptyFlow(),
     focusRequester: FocusRequester = rememberFocusRequester()
 ) {
+    val context = LocalContext.current
     // Progress
     val timestampProvider = remember { TimestampProvider { System.currentTimeMillis() } }
+    val rewindCustomAction = uiState.mediaCustomItems.firstOrNull {
+        (it.id.contains("SEEK", ignoreCase = true) && it.id.contains(
+            "BACK",
+            ignoreCase = true
+        )) || it.id.contains("REWIND", ignoreCase = true)
+    }
+    val fastFwdCustomAction = uiState.mediaCustomItems.firstOrNull {
+        (it.id.contains("SEEK", ignoreCase = true) && it.id.contains(
+            "FORWARD",
+            ignoreCase = true
+        )) || it.id.contains("FORWARD", ignoreCase = true)
+    }
+    val skipBackSupported =
+        remember(playerState) { playerState.playerActions.contains(PlayerActions.SKIP_TO_PREVIOUS) }
+    val skipForwardSupported =
+        remember(playerState) { playerState.playerActions.contains(PlayerActions.SKIP_TO_NEXT) }
+    val supportsRotary = remember(context) {
+        val inputMgr = context.getSystemService<InputManager>()
+        inputMgr?.isInputSourceExists(InputDeviceCompat.SOURCE_ROTARY_ENCODER) ?: true
+    }
+    val heartRatingSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.SET_RATING) && mediaState.ratingState?.ratingType == RatingType.HEART
+    }
+    val thumbsRatingSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.SET_RATING) && mediaState.ratingState?.ratingType == RatingType.THUMB_UP_DOWN
+    }
+    val shuffleSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.SET_SHUFFLE_MODE) && playerState.isShuffleEnabled != null
+    }
+    val repeatSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.SET_REPEAT_MODE) && playerState.repeatMode != null
+    }
+    val seekSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.SEEK_TO)
+    }
+    val stopSupported = remember(playerState) {
+        playerState.playerActions.contains(PlayerActions.STOP)
+    }
 
     ScreenScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -586,10 +647,72 @@ private fun MediaPlayerControlsPage(
                                     onPauseButtonClick = playerUiController::pause,
                                     playPauseButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
                                     playing = playerState.playbackState == PlaybackState.PLAYING,
-                                    onSeekToPreviousButtonClick = playerUiController::skipToPreviousMedia,
-                                    seekToPreviousButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
-                                    onSeekToNextButtonClick = playerUiController::skipToNextMedia,
-                                    seekToNextButtonEnabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
+                                    onSeekToPreviousButtonClick = {
+                                        if (rewindCustomAction != null) {
+                                            playerUiController.customAction(rewindCustomAction.id)
+                                        } else {
+                                            playerUiController.skipToPreviousMedia()
+                                        }
+                                    },
+                                    seekToPreviousButtonEnabled = (!uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING) && !playerState.isLiveOrRadio && (skipBackSupported || rewindCustomAction != null),
+                                    seekToPreviousButtonContent = if (rewindCustomAction != null) {
+                                        {
+                                            rewindCustomAction.icon?.bitmap?.let {
+                                                Icon(
+                                                    bitmap = it.asImageBitmap(),
+                                                    contentDescription = rewindCustomAction.title,
+                                                    modifier = Modifier
+                                                        .size(IconButtonDefaults.DefaultIconSize)
+                                                        .align(Alignment.Center),
+                                                )
+                                            } ?: run {
+                                                Icon(
+                                                    imageVector = MediaButtonDefaults.seekBackIcon(
+                                                        SeekButtonIncrement.Unknown
+                                                    ),
+                                                    contentDescription = stringResource(id = horologistMediaUiRes.string.horologist_seek_back_button_content_description),
+                                                    modifier = Modifier
+                                                        .size(IconButtonDefaults.DefaultIconSize)
+                                                        .align(Alignment.Center),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onSeekToNextButtonClick = {
+                                        if (fastFwdCustomAction != null) {
+                                            playerUiController.customAction(fastFwdCustomAction.id)
+                                        } else {
+                                            playerUiController.skipToNextMedia()
+                                        }
+                                    },
+                                    seekToNextButtonEnabled = (!uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING) && !playerState.isLiveOrRadio && (skipForwardSupported || fastFwdCustomAction != null),
+                                    seekToNextButtonContent = if (fastFwdCustomAction != null) {
+                                        {
+                                            fastFwdCustomAction.icon?.bitmap?.let {
+                                                Icon(
+                                                    bitmap = it.asImageBitmap(),
+                                                    contentDescription = fastFwdCustomAction.title,
+                                                    modifier = Modifier
+                                                        .size(IconButtonDefaults.DefaultIconSize)
+                                                        .align(Alignment.Center),
+                                                )
+                                            } ?: run {
+                                                Icon(
+                                                    imageVector = MediaButtonDefaults.seekForwardIcon(
+                                                        SeekButtonIncrement.Unknown
+                                                    ),
+                                                    contentDescription = stringResource(id = horologistMediaUiRes.string.horologist_seek_forward_button_content_description),
+                                                    modifier = Modifier
+                                                        .size(IconButtonDefaults.DefaultIconSize)
+                                                        .align(Alignment.Center),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
                                     trackPositionUiModel = TrackPositionUiModelMapper.map(
                                         playbackStateEvent
                                     )
@@ -610,14 +733,14 @@ private fun MediaPlayerControlsPage(
                                     AmbientSeekToPreviousButton(
                                         onClick = playerUiController::skipToPreviousMedia,
                                         buttonPadding = leftButtonPadding,
-                                        enabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
+                                        enabled = (!uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING) && !playerState.isLiveOrRadio,
                                     )
                                 },
                                 rightButton = {
                                     AmbientSeekToNextButton(
                                         onClick = playerUiController::skipToNextMedia,
                                         buttonPadding = rightButtonPadding,
-                                        enabled = !uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING,
+                                        enabled = (!uiState.isPlaybackLoading || playerState.playbackState > PlaybackState.LOADING) && !playerState.isLiveOrRadio,
                                     )
                                 }
                             )
@@ -627,21 +750,130 @@ private fun MediaPlayerControlsPage(
                         SettingsButtonsLayout(
                             modifier = Modifier.fillMaxSize(),
                             isAmbient = ambientMode.isAmbient,
-                            leftButton = SettingsButtonData(
-                                onClick = onVolumeDown,
-                                imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_baseline_volume_down_24),
-                                contentDescription = stringResource(horologistAudioUiRes.string.horologist_volume_screen_volume_down_content_description)
-                            ),
+                            leftButton = if (supportsRotary && heartRatingSupported && mediaState.ratingState != null) {
+                                SettingsButtonData(
+                                    onClick = {
+                                        val isFavorited =
+                                            mediaState.ratingState.isHeartedOrThumbsUp == true
+                                        playerUiController.setRating(
+                                            mediaState.ratingState.copy(
+                                                isHeartedOrThumbsUp = if (isFavorited) null else true
+                                            )
+                                        )
+                                    },
+                                    imageVector = if (mediaState.ratingState.isHeartedOrThumbsUp == true) {
+                                        Icons.Rounded.Favorite
+                                    } else {
+                                        Icons.Rounded.FavoriteBorder
+                                    },
+                                    contentDescription = "Favorite"
+                                )
+                            } else if (supportsRotary && thumbsRatingSupported && mediaState.ratingState != null) {
+                                SettingsButtonData(
+                                    onClick = {
+                                        val isFavorited =
+                                            mediaState.ratingState.isHeartedOrThumbsUp == true
+                                        playerUiController.setRating(
+                                            mediaState.ratingState.copy(
+                                                isHeartedOrThumbsUp = if (isFavorited) null else true
+                                            )
+                                        )
+                                    },
+                                    imageVector = if (mediaState.ratingState.isHeartedOrThumbsUp == true) {
+                                        Icons.Filled.ThumbUp
+                                    } else if (mediaState.ratingState.isHeartedOrThumbsUp == false) {
+                                        Icons.Filled.ThumbDown
+                                    } else {
+                                        Icons.Filled.ThumbUpOffAlt
+                                    },
+                                    contentDescription = "ThumbUp"
+                                )
+                            } else if (supportsRotary && shuffleSupported) {
+                                SettingsButtonData(
+                                    onClick = {
+                                        val shuffleEnabled = playerState.isShuffleEnabled == true
+                                        playerUiController.setShuffleMode(!shuffleEnabled)
+                                    },
+                                    imageVector = if (playerState.isShuffleEnabled == true) {
+                                        Icons.Rounded.ShuffleOn
+                                    } else {
+                                        Icons.Rounded.Shuffle
+                                    },
+                                    contentDescription = if (playerState.isShuffleEnabled == true) {
+                                        stringResource(horologistMediaUiRes.string.horologist_shuffle_button_on_content_description)
+                                    } else {
+                                        stringResource(horologistMediaUiRes.string.horologist_shuffle_button_off_content_description)
+                                    }
+                                )
+                            } else if (supportsRotary && repeatSupported && playerState.repeatMode != null) {
+                                SettingsButtonData(
+                                    onClick = {
+                                        val newRepeatMode = when (playerState.repeatMode) {
+                                            RepeatMode.NONE -> if (MediaUtils.supportsRepeatOne(
+                                                    uiState.mediaPlayerDetails.packageName
+                                                )
+                                            ) {
+                                                RepeatMode.ONE
+                                            } else {
+                                                RepeatMode.ALL
+                                            }
+
+                                            RepeatMode.ONE -> RepeatMode.ALL
+                                            RepeatMode.ALL -> RepeatMode.NONE
+                                        }
+                                        playerUiController.setRepeatMode(newRepeatMode)
+                                    },
+                                    imageVector = when (playerState.repeatMode) {
+                                        RepeatMode.NONE -> Icons.Rounded.Repeat
+                                        RepeatMode.ONE -> Icons.Rounded.RepeatOneOn
+                                        RepeatMode.ALL -> Icons.Rounded.RepeatOn
+                                    },
+                                    contentDescription = "Repeat"
+                                )
+                            } else if (supportsRotary && stopSupported) {
+                                SettingsButtonData(
+                                    onClick = playerUiController::stop,
+                                    imageVector = Icons.Rounded.Stop,
+                                    contentDescription = "Stop"
+                                )
+                            } else if (supportsRotary && seekSupported) {
+                                SettingsButtonData(
+                                    onClick = {
+                                        playerUiController.seekBack(10)
+                                    },
+                                    imageVector = MediaButtonDefaults.seekBackIcon(
+                                        SeekButtonIncrement.Ten
+                                    ),
+                                    contentDescription = stringResource(
+                                        id = horologistMediaUiRes.string.horologist_seek_back_button_seconds_content_description,
+                                        10,
+                                    )
+                                )
+                            } else {
+                                SettingsButtonData(
+                                    onClick = onVolumeDown,
+                                    imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_baseline_volume_down_24),
+                                    contentDescription = stringResource(horologistAudioUiRes.string.horologist_volume_screen_volume_down_content_description)
+                                )
+                            },
                             brandImage = BrandImageData(
                                 bitmap = uiState.mediaPlayerDetails.bitmapIcon?.bitmap,
                                 onClick = onOpenPlayerList
                             ),
-                            rightButton = SettingsButtonData(
-                                onClick = onVolumeUp,
-                                imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_volume_up_white_24dp),
-                                contentDescription = stringResource(horologistAudioUiRes.string.horologist_volume_screen_volume_up_content_description)
-                            ),
-                            onOpenVolume = onOpenVolume
+                            rightButton = if (supportsRotary) {
+                                SettingsButtonData(
+                                    onClick = onOpenVolume,
+                                    imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_volume_up_white_24dp),
+                                    badgeImageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_music_note_white_scaled_down_24dp),
+                                    contentDescription = stringResource(horologistAudioUiRes.string.horologist_set_volume_content_description)
+                                )
+                            } else {
+                                SettingsButtonData(
+                                    onClick = onVolumeUp,
+                                    imageVector = ImageVector.vectorResource(id = sharedRes.drawable.ic_volume_up_white_24dp),
+                                    contentDescription = stringResource(horologistAudioUiRes.string.horologist_volume_screen_volume_up_content_description)
+                                )
+                            }
                         )
                     },
                     background = {
@@ -672,15 +904,17 @@ private fun MediaPlayerControlsPage(
 
 @Composable
 private fun AnimatedMediaControlButtonsWithOneHandedGestures(
+    modifier: Modifier = Modifier,
     onPlayButtonClick: () -> Unit,
     onPauseButtonClick: () -> Unit,
     playPauseButtonEnabled: Boolean,
     playing: Boolean,
     onSeekToPreviousButtonClick: () -> Unit,
     seekToPreviousButtonEnabled: Boolean,
+    seekToPreviousButtonContent: @Composable (BoxScope.() -> Unit)? = null,
     onSeekToNextButtonClick: () -> Unit,
     seekToNextButtonEnabled: Boolean,
-    modifier: Modifier = Modifier,
+    seekToNextButtonContent: @Composable (BoxScope.() -> Unit)? = null,
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     onSeekToPreviousRepeatableClick: (() -> Unit)? = null,
     onSeekToPreviousRepeatableClickEnd: (() -> Unit)? = null,
@@ -719,6 +953,7 @@ private fun AnimatedMediaControlButtonsWithOneHandedGestures(
                 buttonPadding = leftButtonPadding,
                 onRepeatableClick = onSeekToPreviousRepeatableClick,
                 onRepeatableClickEnd = onSeekToPreviousRepeatableClickEnd,
+                content = seekToPreviousButtonContent
             )
         },
         middleButton = {
@@ -822,6 +1057,7 @@ private fun AnimatedMediaControlButtonsWithOneHandedGestures(
                 onRepeatableClick = onSeekToNextRepeatableClick,
                 onRepeatableClickEnd = onSeekToNextRepeatableClickEnd,
                 enabled = seekToNextButtonEnabled,
+                content = seekToNextButtonContent
             )
         },
     )
@@ -830,7 +1066,8 @@ private fun AnimatedMediaControlButtonsWithOneHandedGestures(
 private data class SettingsButtonData(
     val imageVector: ImageVector,
     val contentDescription: String,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val badgeImageVector: ImageVector? = null
 )
 
 private data class BrandImageData(
@@ -846,8 +1083,7 @@ private fun SettingsButtonsLayout(
     isAmbient: Boolean,
     leftButton: SettingsButtonData,
     brandImage: BrandImageData,
-    rightButton: SettingsButtonData,
-    onOpenVolume: () -> Unit = {},
+    rightButton: SettingsButtonData
 ) {
     val isRound = LocalConfiguration.current.isScreenRound
 
@@ -857,8 +1093,7 @@ private fun SettingsButtonsLayout(
             isAmbient = isAmbient,
             leftButton = leftButton,
             brandImage = brandImage,
-            rightButton = rightButton,
-            onOpenVolume = onOpenVolume
+            rightButton = rightButton
         )
     } else {
         SimpleSettingsButtonsLayout(
@@ -903,7 +1138,8 @@ private fun SimpleSettingsButtonsLayout(
                     null
                 } else {
                     SettingsButtonDefaults.ambientButtonBorder(true)
-                }
+                },
+                badgeVector = leftButton.badgeImageVector
             )
             Box(
                 modifier = Modifier
@@ -929,7 +1165,8 @@ private fun SimpleSettingsButtonsLayout(
                     null
                 } else {
                     SettingsButtonDefaults.ambientButtonBorder(true)
-                }
+                },
+                badgeVector = rightButton.badgeImageVector
             )
             Spacer(modifier = Modifier.fillMaxWidth(0.11f))
         }
@@ -942,8 +1179,7 @@ private fun RoundSettingsButtonsLayout(
     isAmbient: Boolean,
     leftButton: SettingsButtonData,
     brandImage: BrandImageData,
-    rightButton: SettingsButtonData,
-    onOpenVolume: () -> Unit = {},
+    rightButton: SettingsButtonData
 ) {
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val isLargeWidth = LocalConfiguration.current.screenWidthDp >= 225
@@ -991,7 +1227,8 @@ private fun RoundSettingsButtonsLayout(
                     }
                 } else {
                     null
-                }
+                },
+                badgeVector = leftButton.badgeImageVector
             )
             Box(
                 modifier = Modifier
@@ -1046,7 +1283,8 @@ private fun RoundSettingsButtonsLayout(
                     }
                 } else {
                     null
-                }
+                },
+                badgeVector = rightButton.badgeImageVector
             )
             Spacer(modifier = Modifier.fillMaxWidth(horizontalSpacerFraction))
         }
@@ -1116,6 +1354,21 @@ private fun MediaCustomControlsPage(
 ) {
     val context = LocalContext.current
     val compositionScope = rememberCoroutineScope()
+    val rewindCustomAction = uiState.mediaCustomItems.firstOrNull {
+        (it.id.contains("SEEK", ignoreCase = true) && it.id.contains(
+            "BACK",
+            ignoreCase = true
+        )) || it.id.contains("REWIND", ignoreCase = true)
+    }
+    val fastFwdCustomAction = uiState.mediaCustomItems.firstOrNull {
+        (it.id.contains("SEEK", ignoreCase = true) && it.id.contains(
+            "FORWARD",
+            ignoreCase = true
+        )) || it.id.contains("FORWARD", ignoreCase = true)
+    }
+    val customItemActions = remember(uiState.mediaCustomItems) {
+        uiState.mediaCustomItems.filterNot { it.id == rewindCustomAction?.id || it.id == fastFwdCustomAction?.id }
+    }
 
     LoadingContent(
         empty = false,
@@ -1129,16 +1382,16 @@ private fun MediaCustomControlsPage(
         )
         val transformationSpec = rememberTransformationSpec()
 
-        val buttonGroupItems = remember(uiState.mediaCustomItems) {
-            if (uiState.mediaCustomItems.size > 3) {
-                uiState.mediaCustomItems.filter { it.id != MediaHelper.ACTIONITEM_PLAY && it.icon != null }
+        val buttonGroupItems = remember(customItemActions) {
+            if (customItemActions.size > 3) {
+                customItemActions.filter { it.id != MediaHelper.ACTIONITEM_PLAY && it.icon != null }
                     .take(3)
             } else {
                 emptyList()
             }
         }
-        val listItems by remember(uiState.mediaCustomItems) {
-            derivedStateOf { uiState.mediaCustomItems.filterNot { buttonGroupItems.contains(it) } }
+        val listItems by remember(customItemActions) {
+            derivedStateOf { customItemActions.filterNot { buttonGroupItems.contains(it) } }
         }
 
         ScreenScaffold(

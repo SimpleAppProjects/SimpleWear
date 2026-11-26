@@ -1,8 +1,33 @@
 package com.thewizrd.shared_resources.media
 
 data class CustomControls(
-    val actions: List<ActionItem> = emptyList()
+    val actions: List<ActionItem> = emptyList(),
+    val playerActions: List<PlayerActions> = emptyList()
 )
+
+enum class PlayerActions(val value: Int) {
+    UNKNOWN(-1),
+    STOP(0),
+    PAUSE(1),
+    PLAY(2),
+    REWIND(3),
+    SKIP_TO_PREVIOUS(4),
+    SKIP_TO_NEXT(5),
+    FAST_FORWARD(6),
+    SET_RATING(7),
+    SEEK_TO(8),
+    PLAY_PAUSE(9),
+    PLAY_FROM_SEARCH(11),
+    SKIP_TO_QUEUE_ITEM(12),
+    SET_REPEAT_MODE(18),
+    SET_SHUFFLE_MODE(21);
+
+    companion object {
+        fun valueOf(value: Int): PlayerActions {
+            return entries.find { it.value == value } ?: UNKNOWN
+        }
+    }
+}
 
 data class ActionItem(
     val action: String,

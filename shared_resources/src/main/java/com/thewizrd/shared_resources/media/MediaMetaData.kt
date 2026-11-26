@@ -4,6 +4,7 @@ data class MediaMetaData(
     val title: String? = null,
     val artist: String? = null,
     val positionState: PositionState = PositionState(),
+    val ratingState: RatingState? = null
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -12,14 +13,16 @@ data class MediaMetaData(
         if (title != other.title) return false
         if (artist != other.artist) return false
         if (positionState != other.positionState) return false
+        if (ratingState != other.ratingState) return false
 
         return true
     }
 
     override fun hashCode(): Int {
-        var result = title?.hashCode() ?: 0
-        result = 31 * result + (artist?.hashCode() ?: 0)
+        var result = title.hashCode()
+        result = 31 * result + artist.hashCode()
         result = 31 * result + positionState.hashCode()
+        result = 31 * result + ratingState.hashCode()
         return result
     }
 }

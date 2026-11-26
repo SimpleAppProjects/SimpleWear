@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.thewizrd.simplewear.media
 
 import android.content.ComponentName
@@ -10,7 +12,6 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
-import java.util.*
 
 object MediaAppControllerUtils {
     fun getActiveMediaSessions(

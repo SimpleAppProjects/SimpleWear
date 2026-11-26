@@ -17,6 +17,7 @@ object MediaHelper {
     const val MediaPlayerStateStoppedPath = "/media/playback_state/stopped"
     const val MediaPlayPath = "/media/action/play"
     const val MediaPausePath = "/media/action/pause"
+    const val MediaStopPath = "/media/action/stop"
     const val MediaPreviousPath = "/media/action/previous"
     const val MediaNextPath = "/media/action/skip"
     const val MediaActionsPath = "/media/actions"
@@ -25,6 +26,10 @@ object MediaHelper {
     const val MediaQueueItemsPath = "/media/queueitems"
     const val MediaPlayFromSearchPath = "/media/searchplay"
     const val MediaPlayerDisconnectPath = "/media/disconnect"
+    const val MediaActionSeekPath = "/media/action/seek"
+    const val MediaActionSetRatingPath = "/media/action/setRating"
+    const val MediaActionSetShuffleModePath = "/media/action/setShuffle"
+    const val MediaActionSetRepeatModePath = "/media/action/setRepeatMode"
 
     const val MediaVolumeUpPath = "/media/volume/up"
     const val MediaVolumeDownPath = "/media/volume/down"
