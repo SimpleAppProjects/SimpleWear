@@ -67,6 +67,7 @@ class DashboardTileMessenger(
 
         scope.launch {
             checkConnectionStatus()
+            requestUpdate()
         }
     }
 

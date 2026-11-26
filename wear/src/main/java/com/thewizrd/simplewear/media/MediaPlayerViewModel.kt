@@ -449,6 +449,7 @@ class MediaPlayerViewModel(app: Application) : WearableListenerViewModel(app) {
             )
         }
         requestPlayerConnect()
+        requestPlayerAppInfo()
     }
 
     fun updateMediaPlayerDetails(player: AppItemViewModel) {

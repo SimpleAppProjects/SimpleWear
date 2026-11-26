@@ -73,7 +73,7 @@ class NowPlayingTileProviderService : BaseM3TileService() {
         tileMessenger = MediaPlayerTileMessenger(this)
         tileRenderer = NowPlayingTileRenderer(this)
 
-        tileMessenger.register()
+        tileMessenger.register(isNowPlayingTile = true)
         tileStateFlow = combine(
             this.mediaDataStore.data,
             this.artworkDataStore.data,
@@ -113,8 +113,7 @@ class NowPlayingTileProviderService : BaseM3TileService() {
 
         serviceScope.launch {
             tileMessenger.checkConnectionStatus()
-            tileMessenger.requestPlayerConnect()
-            tileMessenger.requestUpdatePlayerState()
+            tileMessenger.requestFullUpdate(isNowPlayingTile = true)
         }
     }
 

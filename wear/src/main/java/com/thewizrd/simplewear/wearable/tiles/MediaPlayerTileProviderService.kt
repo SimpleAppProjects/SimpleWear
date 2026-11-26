@@ -113,10 +113,7 @@ class MediaPlayerTileProviderService : BaseM3TileService() {
 
         serviceScope.launch {
             tileMessenger.checkConnectionStatus()
-            tileMessenger.requestPlayerConnect()
-            tileMessenger.requestVolumeStatus()
-            tileMessenger.requestUpdatePlayerState()
-            tileMessenger.requestPlayerAppInfo()
+            tileMessenger.requestFullUpdate()
         }
     }
 

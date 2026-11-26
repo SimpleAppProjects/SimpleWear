@@ -17,6 +17,7 @@ import com.thewizrd.simplewear.PhoneSyncActivity
 import com.thewizrd.simplewear.R
 import com.thewizrd.simplewear.wearable.tiles.layouts.DashboardTileLayout
 import com.thewizrd.simplewear.wearable.tiles.layouts.LoadingTileLayout
+import kotlin.time.Duration.Companion.minutes
 
 class DashboardTileRenderer(context: Context, debugResourceMode: Boolean = false) :
     SingleTileLayoutRendererWithState<DashboardTileState>(context, debugResourceMode) {
@@ -27,6 +28,9 @@ class DashboardTileRenderer(context: Context, debugResourceMode: Boolean = false
             )
         }
     }
+
+    override fun getFreshnessIntervalMillis(state: DashboardTileState) =
+        5.minutes.inWholeMilliseconds
 
     override fun createState(state: DashboardTileState): StateBuilders.State {
         return StateBuilders.State.Builder()

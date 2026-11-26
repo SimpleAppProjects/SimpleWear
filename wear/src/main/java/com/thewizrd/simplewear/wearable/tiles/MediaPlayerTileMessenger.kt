@@ -68,7 +68,7 @@ class MediaPlayerTileMessenger(
         _connectionState.value
     )
 
-    fun register() {
+    fun register(isNowPlayingTile: Boolean = false) {
         Wearable.getCapabilityClient(context)
             .addListener(this, WearableHelper.CAPABILITY_PHONE_APP)
 
@@ -83,6 +83,7 @@ class MediaPlayerTileMessenger(
 
         scope.launch {
             checkConnectionStatus()
+            requestFullUpdate(isNowPlayingTile)
         }
     }
 
@@ -161,6 +162,17 @@ class MediaPlayerTileMessenger(
             if (!isLegacyTile) {
                 requestTileUpdate(context)
             }
+        }
+    }
+
+    suspend fun requestFullUpdate(isNowPlayingTile: Boolean = false) {
+        requestPlayerConnect()
+        if (isNowPlayingTile) {
+            requestUpdatePlayerState()
+        } else {
+            requestVolumeStatus()
+            requestUpdatePlayerState()
+            requestPlayerAppInfo()
         }
     }
 

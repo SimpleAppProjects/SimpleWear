@@ -154,7 +154,7 @@ class WearableDataListenerService : WearableListenerService() {
                 appLib.appScope.launch {
                     runCatching {
                         Logger.debug(TAG, "saving audio state...")
-                        applicationContext.mediaDataStore.updateData { cache ->
+                        appLib.context.mediaDataStore.updateData { cache ->
                             cache.copy(audioStreamState = status)
                         }
                     }.onFailure {
