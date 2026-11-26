@@ -265,6 +265,25 @@
             </intent-filter>
         </service>
 
+        <service
+            android:icon="@drawable/ic_music_note_white_24dp"
+            android:label="@string/title_nowplaying"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER"
+            android:name=".wearable.complications.NowPlayingComplicationService"
+            android:exported="true"
+            android:directBootAware="true">
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="LONG_TEXT,SMALL_IMAGE,PHOTO_IMAGE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="300" /> <!-- 5 min -->
+
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

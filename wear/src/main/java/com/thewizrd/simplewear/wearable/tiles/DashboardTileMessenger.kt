@@ -55,7 +55,7 @@ class DashboardTileMessenger(
         _connectionState.value
     )
 
-    fun register() {
+    fun register(isBatteryTile: Boolean = false) {
         Wearable.getCapabilityClient(context)
             .addListener(this, WearableHelper.CAPABILITY_PHONE_APP)
 
@@ -67,7 +67,9 @@ class DashboardTileMessenger(
 
         scope.launch {
             checkConnectionStatus()
-            requestUpdate()
+            if (!isBatteryTile) {
+                requestUpdate()
+            }
         }
     }
 

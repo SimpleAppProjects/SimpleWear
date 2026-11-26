@@ -68,7 +68,7 @@ class BatteryStatusComplicationService : SuspendingComplicationDataSourceService
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val tileMessenger = DashboardTileMessenger(this)
+    private lateinit var tileMessenger: DashboardTileMessenger
 
     private val supportedComplicationTypes: Set<ComplicationType> =
         setOf(
@@ -77,7 +77,17 @@ class BatteryStatusComplicationService : SuspendingComplicationDataSourceService
             ComplicationType.LONG_TEXT
         )
 
+    override fun onCreate() {
+        super.onCreate()
+        Logger.debug(TAG, "creating service...")
+
+        tileMessenger = DashboardTileMessenger(this)
+        tileMessenger.register(isBatteryTile = true)
+    }
+
     override fun onDestroy() {
+        Logger.debug(TAG, "destroying service...")
+        tileMessenger.unregister()
         super.onDestroy()
         scope.cancel()
     }

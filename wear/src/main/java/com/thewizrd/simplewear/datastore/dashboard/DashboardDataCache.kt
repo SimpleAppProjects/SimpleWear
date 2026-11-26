@@ -19,7 +19,7 @@ data class DashboardDataCache(
     }
 
     override fun hashCode(): Int {
-        var result = batteryStatus?.hashCode() ?: 0
+        var result = batteryStatus.hashCode()
         result = 31 * result + actions.hashCode()
         return result
     }

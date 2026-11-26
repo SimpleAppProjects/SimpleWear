@@ -59,6 +59,7 @@ import com.thewizrd.simplewear.datastore.media.mediaDataStore
 import com.thewizrd.simplewear.media.MediaPlayerActivity
 import com.thewizrd.simplewear.preferences.Settings
 import com.thewizrd.simplewear.viewmodels.WearableListenerViewModel
+import com.thewizrd.simplewear.wearable.complications.NowPlayingComplicationService
 import com.thewizrd.simplewear.wearable.tiles.DashboardTileProviderService
 import com.thewizrd.simplewear.wearable.tiles.MediaPlayerTileProviderService
 import com.thewizrd.simplewear.wearable.tiles.NowPlayingTileProviderService
@@ -182,6 +183,7 @@ class WearableDataListenerService : WearableListenerService() {
                         if (!mLegacyTilesEnabled && (playerState?.key != currentState?.mediaPlayerState?.key || (playerState?.playbackState == PlaybackState.PLAYING && playerState.mediaMetaData?.positionState != currentState?.mediaPlayerState?.mediaMetaData?.positionState))) {
                             MediaPlayerTileProviderService.requestTileUpdate(appLib.context)
                             NowPlayingTileProviderService.requestTileUpdate(appLib.context)
+                            NowPlayingComplicationService.requestComplicationUpdate(appLib.context)
                         }
                     }.onFailure {
                         Logger.error(TAG, it)
@@ -204,6 +206,7 @@ class WearableDataListenerService : WearableListenerService() {
                         if (!mLegacyTilesEnabled && !artworkBytes.contentEquals(currentState)) {
                             MediaPlayerTileProviderService.requestTileUpdate(appLib.context)
                             NowPlayingTileProviderService.requestTileUpdate(appLib.context)
+                            NowPlayingComplicationService.requestComplicationUpdate(appLib.context)
                         }
                     }.onFailure {
                         Logger.error(TAG, it)
@@ -235,6 +238,7 @@ class WearableDataListenerService : WearableListenerService() {
                         if (!mLegacyTilesEnabled && appInfo?.key != currentState?.key) {
                             MediaPlayerTileProviderService.requestTileUpdate(appLib.context)
                             NowPlayingTileProviderService.requestTileUpdate(appLib.context)
+                            NowPlayingComplicationService.requestComplicationUpdate(appLib.context)
                         }
                     }.onFailure {
                         Logger.error(TAG, it)
