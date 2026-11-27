@@ -73,7 +73,7 @@
     <string name="label_favorited">Favorited</string>
     <string name="label_thumbsup">Liked</string>
     <string name="label_thumbsdown">Disliked</string>
-    <string name="label_thumbs_unrated">Liked</string>
+    <string name="label_thumbs_unrated">Like</string>
     <string name="label_repeat">Repeat</string>
     <string name="label_repeatone">Repeat One</string>
     <string name="label_repeatall">Repeat All</string>

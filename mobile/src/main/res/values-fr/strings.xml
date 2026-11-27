@@ -58,4 +58,18 @@
     <string name="prompt_no_actions_scheduled">"Aucune action planifiée"</string>
     <string name="preference_title_wearsettings_v29">"WiFi, NFC, localisation et données mobiles"</string>
     <string name="preference_title_wearsettings_v33">"WiFi, NFC, Bluetooth, localisation et données mobiles"</string>
+    <string name="title_logs">"Journaux"</string>
+    <string name="message_no_logs">"Aucun journal trouvé"</string>
+    <string name="preference_title_debuglogs">"Journaux de débogage"</string>
+    <string name="preference_summary_debuglogs">"Activer la journalisation de débogage sur la console et dans un fichier"</string>
+    <string name="preference_title_phonelogs">"Enregistrer les journaux"</string>
+    <string name="preference_summary_phonelogs">"Enregistrer les journaux dans l'espace de stockage"</string>
+    <string name="preference_title_wearlogs">"Enregistrer les journaux WearOS"</string>
+    <string name="preference_summary_wearlogs">"Enregistrer les journaux de la montre sur le périphérique de stockage"</string>
+    <string name="message_connecting">"Connexion en cours…"</string>
+    <string name="message_downloading_log">"Téléchargement de %s…"</string>
+    <string name="message_getting_logs">"Récupération des journaux…"</string>
+    <string name="error_log_download_failed">"Erreur lors du téléchargement du journal"</string>
+    <string name="error_log_download_timeout">"La requête a expiré. Veuillez réessayer."</string>
+    <string name="error_log_no_wear_device">"Aucun appareil portable connecté n'a été détecté ou l'ouverture du canal a échoué"</string>
 </resources>

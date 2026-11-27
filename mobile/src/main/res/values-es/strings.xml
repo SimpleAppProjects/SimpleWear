@@ -58,4 +58,18 @@
     <string name="prompt_no_actions_scheduled">"No hay acciones programadas"</string>
     <string name="preference_title_wearsettings_v29">"WiFi, NFC, ubicación y datos móviles"</string>
     <string name="preference_title_wearsettings_v33">"WiFi, NFC, Bluetooth, ubicación y datos móviles"</string>
+    <string name="title_logs">"Registros"</string>
+    <string name="message_no_logs">"No se han encontrado registros"</string>
+    <string name="preference_title_debuglogs">"Registros de depuración"</string>
+    <string name="preference_summary_debuglogs">"Activar el registro de depuración en la consola y en un archivo"</string>
+    <string name="preference_title_phonelogs">"Guardar registros"</string>
+    <string name="preference_summary_phonelogs">"Guardar los registros en el almacenamiento"</string>
+    <string name="preference_title_wearlogs">"Guardar registros de WearOS"</string>
+    <string name="preference_summary_wearlogs">"Guardar los registros del reloj en el dispositivo de almacenamiento"</string>
+    <string name="message_connecting">"Conectando…"</string>
+    <string name="message_downloading_log">"Descargando %s…"</string>
+    <string name="message_getting_logs">"Recopilando registros…"</string>
+    <string name="error_log_download_failed">"Error al descargar el registro"</string>
+    <string name="error_log_download_timeout">"Se ha agotado el tiempo de espera de la solicitud. Inténtalo de nuevo."</string>
+    <string name="error_log_no_wear_device">"No se ha encontrado ningún dispositivo wearable conectado o no se ha podido abrir el canal"</string>
 </resources>

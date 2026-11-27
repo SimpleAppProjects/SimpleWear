@@ -51,4 +51,15 @@
     <string name="label_action_not_supported">"Action non prise en charge"</string>
     <string name="label_home">"Accueil"</string>
     <string name="label_recents">"Récentes"</string>
+
+    <!-- Media Actions -->
+    <string name="label_favorite">"Favoris"</string>
+    <string name="label_favorited">"Ajouté aux favoris"</string>
+    <string name="label_thumbsup">"J'ai aimé"</string>
+    <string name="label_thumbsdown">"Je n'aime pas"</string>
+    <string name="label_thumbs_unrated">"Aimer"</string>
+    <string name="label_repeat">"Répéter"</string>
+    <string name="label_repeatone">"Répéter une fois"</string>
+    <string name="label_repeatall">"Tout répéter"</string>
+    <string name="label_stop">"Arrêt"</string>
 </resources>

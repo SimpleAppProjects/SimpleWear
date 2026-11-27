@@ -58,4 +58,18 @@
     <string name="prompt_no_actions_scheduled">"Keine Aktionen geplant"</string>
     <string name="preference_title_wearsettings_v29">"WLAN, NFC, Standort und mobile Daten"</string>
     <string name="preference_title_wearsettings_v33">"WLAN, NFC, Bluetooth, Standort und mobile Daten"</string>
+    <string name="title_logs">"Protokolle"</string>
+    <string name="message_no_logs">"Es wurden keine Protokolle gefunden."</string>
+    <string name="preference_title_debuglogs">"Debug-Protokolle"</string>
+    <string name="preference_summary_debuglogs">"Debug-Protokollierung auf der Konsole und in einer Datei aktivieren"</string>
+    <string name="preference_title_phonelogs">"Protokolle speichern"</string>
+    <string name="preference_summary_phonelogs">"Protokolle im Speicher ablegen"</string>
+    <string name="preference_title_wearlogs">"WearOS-Protokolle speichern"</string>
+    <string name="preference_summary_wearlogs">"Protokolle von der Uhr im Speicher ablegen"</string>
+    <string name="message_connecting">"Wird verbunden…"</string>
+    <string name="message_downloading_log">"%s wird heruntergeladen…"</string>
+    <string name="message_getting_logs">"Protokolle werden abgerufen…"</string>
+    <string name="error_log_download_failed">"Fehler beim Herunterladen des Protokolls"</string>
+    <string name="error_log_download_timeout">"Zeitlimit für die Anfrage abgelaufen. Bitte versuchen Sie es erneut."</string>
+    <string name="error_log_no_wear_device">"Es wurde kein verbundenes Wear-Gerät gefunden oder der Kanal konnte nicht geöffnet werden"</string>
 </resources>

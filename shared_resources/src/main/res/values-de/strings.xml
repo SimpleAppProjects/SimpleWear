@@ -51,4 +51,15 @@
     <string name="label_action_not_supported">"Aktion nicht unterstützt"</string>
     <string name="label_home">"Home"</string>
     <string name="label_recents">"Letzte Apps"</string>
+
+    <!-- Media Actions -->
+    <string name="label_favorite">"Favorit"</string>
+    <string name="label_favorited">"Zu den Favoriten hinzugefügt"</string>
+    <string name="label_thumbsup">"Gefällt mir"</string>
+    <string name="label_thumbsdown">"Nicht gefallen"</string>
+    <string name="label_thumbs_unrated">"Gefällt mir"</string>
+    <string name="label_repeat">"Wiederholen"</string>
+    <string name="label_repeatone">"Wiederholung 1"</string>
+    <string name="label_repeatall">"Alles wiederholen"</string>
+    <string name="label_stop">"Stopp"</string>
 </resources>
