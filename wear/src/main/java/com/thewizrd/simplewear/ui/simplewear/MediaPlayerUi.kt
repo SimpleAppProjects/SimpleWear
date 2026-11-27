@@ -766,7 +766,11 @@ private fun MediaPlayerControlsPage(
                                     } else {
                                         Icons.Rounded.FavoriteBorder
                                     },
-                                    contentDescription = "Favorite"
+                                    contentDescription = if (mediaState.ratingState.isHeartedOrThumbsUp == true) {
+                                        stringResource(id = sharedRes.string.label_favorited)
+                                    } else {
+                                        stringResource(id = sharedRes.string.label_favorite)
+                                    }
                                 )
                             } else if (supportsRotary && thumbsRatingSupported && mediaState.ratingState != null) {
                                 SettingsButtonData(
@@ -786,7 +790,13 @@ private fun MediaPlayerControlsPage(
                                     } else {
                                         Icons.Filled.ThumbUpOffAlt
                                     },
-                                    contentDescription = "ThumbUp"
+                                    contentDescription = if (mediaState.ratingState.isHeartedOrThumbsUp == true) {
+                                        stringResource(id = sharedRes.string.label_thumbsup)
+                                    } else if (mediaState.ratingState.isHeartedOrThumbsUp == false) {
+                                        stringResource(id = sharedRes.string.label_thumbsdown)
+                                    } else {
+                                        stringResource(id = sharedRes.string.label_thumbs_unrated)
+                                    }
                                 )
                             } else if (supportsRotary && shuffleSupported) {
                                 SettingsButtonData(
@@ -828,13 +838,17 @@ private fun MediaPlayerControlsPage(
                                         RepeatMode.ONE -> Icons.Rounded.RepeatOneOn
                                         RepeatMode.ALL -> Icons.Rounded.RepeatOn
                                     },
-                                    contentDescription = "Repeat"
+                                    contentDescription = when (playerState.repeatMode) {
+                                        RepeatMode.NONE -> stringResource(id = sharedRes.string.label_repeat)
+                                        RepeatMode.ONE -> stringResource(id = sharedRes.string.label_repeatone)
+                                        RepeatMode.ALL -> stringResource(id = sharedRes.string.label_repeatall)
+                                    }
                                 )
                             } else if (supportsRotary && stopSupported) {
                                 SettingsButtonData(
                                     onClick = playerUiController::stop,
                                     imageVector = Icons.Rounded.Stop,
-                                    contentDescription = "Stop"
+                                    contentDescription = stringResource(id = sharedRes.string.label_stop)
                                 )
                             } else if (supportsRotary && seekSupported) {
                                 SettingsButtonData(

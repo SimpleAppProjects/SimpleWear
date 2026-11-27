@@ -73,4 +73,19 @@
     <string name="permission_exact_alarms_disabled">Schedule action permission disabled</string>
     <string name="prompt_no_actions_scheduled">No actions scheduled</string>
 
+    <string name="title_logs">Logs</string>
+    <string name="message_no_logs">No logs found</string>
+    <string name="preference_title_debuglogs">Debug Logs</string>
+    <string name="preference_summary_debuglogs">Enable debug logging to console and file</string>
+    <string name="preference_title_phonelogs">Save Logs</string>
+    <string name="preference_summary_phonelogs">Save logs to storage</string>
+    <string name="preference_title_wearlogs">Save WearOS Logs</string>
+    <string name="preference_summary_wearlogs">Save logs from watch to storage</string>
+    <string name="message_connecting">Connecting&#8230;</string>
+    <string name="message_downloading_log">Downloading %s&#8230;</string>
+    <string name="message_getting_logs">Getting logs&#8230;</string>
+    <string name="error_log_download_failed">Error downloading log</string>
+    <string name="error_log_download_timeout">Request timed out. Try again.</string>
+    <string name="error_log_no_wear_device">No connected wear device found or failed to open channel</string>
+
 </resources>

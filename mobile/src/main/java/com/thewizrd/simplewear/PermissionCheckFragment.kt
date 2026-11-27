@@ -41,6 +41,8 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.Wearable
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.thewizrd.shared_resources.helpers.WearSettingsHelper
 import com.thewizrd.shared_resources.helpers.WearableHelper
@@ -66,6 +68,7 @@ import com.thewizrd.simplewear.utils.hasAssociations
 import com.thewizrd.simplewear.wearable.WearableWorker
 import com.thewizrd.simplewear.wearable.WearableWorker.Companion.enqueueAction
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.util.regex.Pattern
 import com.thewizrd.common.R as commonRes
 
@@ -440,6 +443,36 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
         }
         binding.alarmsPref.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+        binding.debugLogsToggle.isChecked = Logger.isDebugLoggerEnabled()
+        binding.debugLogsToggle.setOnCheckedChangeListener { v, isChecked ->
+            Logger.enableDebugLogger(v.context, isChecked)
+
+            // Send setting update to watch
+            lifecycleScope.launch {
+                val dataRequest = PutDataMapRequest.create(WearableHelper.DebugLoggingPath)
+                dataRequest.dataMap.putBoolean(WearableHelper.KEY_DEBUG_MODE_ENABLED, isChecked)
+                dataRequest.setUrgent()
+                runCatching {
+                    Wearable
+                        .getDataClient(v.context)
+                        .putDataItem(dataRequest.asPutDataRequest())
+                        .await()
+                }.onFailure {
+                    Logger.writeLine(Log.ERROR, it)
+                }
+            }
+        }
+
+        binding.phoneLogsPref.setOnClickListener {
+            val modalBottomSheet = LogsModalBottomSheet()
+            modalBottomSheet.show(childFragmentManager, LogsModalBottomSheet.TAG)
+        }
+
+        binding.wearLogsPref.setOnClickListener {
+            val modalBottomSheet = WearLogsModalBottomSheet()
+            modalBottomSheet.show(childFragmentManager, WearLogsModalBottomSheet.TAG)
+        }
+
         return binding.root
     }
 
@@ -633,6 +666,10 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
 
         updateGesturesPref(WearAccessibilityService.isServiceBound())
         updateExactAlarmsPref(canScheduleExactAlarms(requireContext()))
+
+        val debugLoggingEnabled = Logger.isDebugLoggerEnabled()
+        binding.phoneLogsPref.isEnabled = debugLoggingEnabled
+        binding.wearLogsPref.isEnabled = debugLoggingEnabled
     }
 
     private fun updateCamPermText(enabled: Boolean) {
@@ -853,8 +890,10 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
             parent.children.filter { it.tag == "permissions" && it.isVisible }.toList()
         val settingsPreferences =
             parent.children.filter { it.tag == "settings" && it.isVisible }.toList()
+        val logsPreferences =
+            parent.children.filter { it.tag == "logs" && it.isVisible }.toList()
 
-        permissionsPreferences.forEachIndexed { index, view ->
+        val preferenceCornersAction: (Int, View) -> Unit = { index, view ->
             val cornerType = when {
                 permissionsPreferences.size <= 1 -> CORNERS_FULL
                 index == 0 -> CORNERS_TOP
@@ -870,20 +909,8 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
             }
         }
 
-        settingsPreferences.forEachIndexed { index, view ->
-            val cornerType = when {
-                settingsPreferences.size <= 1 -> CORNERS_FULL
-                index == 0 -> CORNERS_TOP
-                index == settingsPreferences.size - 1 -> CORNERS_BOTTOM
-                else -> CORNERS_CENTER
-            }
-
-            when (cornerType) {
-                CORNERS_FULL -> view.setBackgroundResource(commonRes.drawable.preference_round_background)
-                CORNERS_TOP -> view.setBackgroundResource(commonRes.drawable.preference_round_background_top)
-                CORNERS_BOTTOM -> view.setBackgroundResource(commonRes.drawable.preference_round_background_bottom)
-                CORNERS_CENTER -> view.setBackgroundResource(commonRes.drawable.preference_round_background_center)
-            }
-        }
+        permissionsPreferences.forEachIndexed(preferenceCornersAction)
+        settingsPreferences.forEachIndexed(preferenceCornersAction)
+        logsPreferences.forEachIndexed(preferenceCornersAction)
     }
 }

@@ -22,6 +22,7 @@ import com.thewizrd.shared_resources.helpers.InCallUIHelper
 import com.thewizrd.shared_resources.helpers.MediaHelper
 import com.thewizrd.shared_resources.helpers.WearableHelper
 import com.thewizrd.shared_resources.utils.JSONParser
+import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.shared_resources.utils.bytesToBool
 import com.thewizrd.shared_resources.utils.bytesToInt
 import com.thewizrd.shared_resources.utils.bytesToString
@@ -316,7 +317,15 @@ class WearableDataListenerService : WearableListenerService() {
                             Settings.setLoadAppIcons(loadIcons)
                         }
                     }
-                    break
+                } else if (item.uri.path == WearableHelper.DebugLoggingPath) {
+                    runCatching {
+                        val dataMap = DataMapItem.fromDataItem(item).dataMap
+                        if (dataMap.containsKey(WearableHelper.KEY_DEBUG_MODE_ENABLED)) {
+                            val debugModeEnabled =
+                                dataMap.getBoolean(WearableHelper.KEY_DEBUG_MODE_ENABLED)
+                            Logger.enableDebugLogger(applicationContext, debugModeEnabled)
+                        }
+                    }
                 }
             }
         }

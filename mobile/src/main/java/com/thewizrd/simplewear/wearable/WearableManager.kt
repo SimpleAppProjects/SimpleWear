@@ -20,6 +20,7 @@ import androidx.media.MediaBrowserServiceCompat
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityClient.OnCapabilityChangedListener
 import com.google.android.gms.wearable.CapabilityInfo
+import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import com.google.gson.reflect.TypeToken
@@ -91,6 +92,7 @@ import java.nio.ByteBuffer
 import java.util.Collections
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 class WearableManager(private val mContext: Context) : OnCapabilityChangedListener {
@@ -125,6 +127,18 @@ class WearableManager(private val mContext: Context) : OnCapabilityChangedListen
     override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
         mWearNodesWithApp = capabilityInfo.nodes
         scope.launch { requestWearAppState() }
+    }
+
+    suspend fun getNearestWearDeviceWithApp(): Node? {
+        var nodes = mWearNodesWithApp
+
+        if (nodes == null) {
+            nodes = findWearDevicesWithApp()
+        }
+
+        if (nodes.isNullOrEmpty()) return null
+
+        return pickBestNodeId(nodes)
     }
 
     private suspend fun findWearDevicesWithApp(): Collection<Node>? {
@@ -185,7 +199,7 @@ class WearableManager(private val mContext: Context) : OnCapabilityChangedListen
                 }
                 if (playMusic) {
                     // Give the system enough time to start the app
-                    delay(4500)
+                    delay(4500.milliseconds)
 
                     // If the app has a registered MediaButton Broadcast receiver,
                     // Send the media keyevent directly to the app; Otherwise, send
@@ -237,7 +251,7 @@ class WearableManager(private val mContext: Context) : OnCapabilityChangedListen
                     }
                     if (playMusic) {
                         // Give the system enough time to start the app
-                        delay(4500)
+                        delay(4500.milliseconds)
 
                         // If the app has a registered MediaButton Broadcast receiver,
                         // Send the media keyevent directly to the app; Otherwise, send
@@ -1228,6 +1242,58 @@ class WearableManager(private val mContext: Context) : OnCapabilityChangedListen
         }
     }
 
+    suspend fun sendRequest(nodeID: String?, path: String, data: ByteArray?): ByteArray? {
+        var selectedNode = nodeID
+
+        if (nodeID == null) {
+            if (mWearNodesWithApp == null) {
+                // Create requests if nodes exist with app support
+                val nodes = findWearDevicesWithApp()
+                if (nodes.isNullOrEmpty()) return null
+                mWearNodesWithApp = nodes
+                selectedNode = pickBestNodeId(nodes)?.id
+            }
+        }
+
+        if (selectedNode != null) {
+            try {
+                return Wearable.getMessageClient(mContext)
+                    .sendRequest(selectedNode, path, data)
+                    .await()
+            } catch (e: Exception) {
+                Logger.writeLine(Log.ERROR, e)
+            }
+        }
+
+        return null
+    }
+
+    suspend fun openChannel(nodeID: String?, path: String): ChannelClient.Channel? {
+        var selectedNode = nodeID
+
+        if (selectedNode == null) {
+            if (mWearNodesWithApp == null) {
+                // Create requests if nodes exist with app support
+                val nodes = findWearDevicesWithApp()
+                if (nodes.isNullOrEmpty()) return null
+                mWearNodesWithApp = nodes
+            }
+            selectedNode = mWearNodesWithApp?.let { pickBestNodeId(it)?.id }
+        }
+
+        if (selectedNode != null) {
+            try {
+                return Wearable.getChannelClient(mContext)
+                    .openChannel(selectedNode, path)
+                    .await()
+            } catch (e: Exception) {
+                Logger.writeLine(Log.ERROR, e)
+            }
+        }
+
+        return null
+    }
+
     private suspend fun performRemoteAction(action: Action): ActionStatus {
         return try {
             suspendCancellableCoroutine { continuation ->
@@ -1288,5 +1354,22 @@ class WearableManager(private val mContext: Context) : OnCapabilityChangedListen
             Logger.writeLine(Log.ERROR, e)
             ActionStatus.REMOTE_FAILURE
         }
+    }
+
+    /*
+     * There should usually ever be one watch in a node set (much less w/ the correct capability), so
+     * I am just grabbing the first one (which should be the nearest one).
+     */
+    protected fun pickBestNodeId(nodes: Collection<Node>): Node? {
+        var bestNode: Node? = null
+
+        // Find a nearby node/watch or pick one arbitrarily.
+        for (node in nodes) {
+            if (node.isNearby) {
+                return node
+            }
+            bestNode = node
+        }
+        return bestNode
     }
 }

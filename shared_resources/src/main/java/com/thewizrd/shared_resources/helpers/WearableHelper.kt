@@ -55,6 +55,8 @@ object WearableHelper {
     const val TimedActionAddPath = "/timedActions/add"
     const val TimedActionDeletePath = "/timedActions/delete"
     const val TimedActionUpdatePath = "/timedActions/update"
+    const val DebugLoggingPath = "/debug/logging"
+    const val DebugLogsPath = "/debug/logs"
 
     // For Apps DataMap
     const val KEY_APPS = "key_apps"
@@ -62,6 +64,7 @@ object WearableHelper {
     const val KEY_ICON = "key_icon"
     const val KEY_PKGNAME = "key_package_name"
     const val KEY_ACTIVITYNAME = "key_activity_name"
+    const val KEY_DEBUG_MODE_ENABLED = "key_debug_mode_enabled"
 
     // For Activity Launcher
     private const val SCHEME_APP = "simplewear"

@@ -78,8 +78,8 @@ class NotificationListener : NotificationListenerService() {
             Logger.debug("NotificationListener", "call notification rec'vd")
             Logger.debug("NotificationListener", "key = ${sbn.key}")
             Logger.debug("NotificationListener", "callType = $callType")
-            Logger.debug("NotificationListener", "person = $callerName")
-            Logger.debug("NotificationListener", "title = $title")
+//            Logger.debug("NotificationListener", "person = $callerName")
+//            Logger.debug("NotificationListener", "title = $title")
 
             val data = CallNotificationData(
                 key = sbn.key,
@@ -118,8 +118,8 @@ class NotificationListener : NotificationListenerService() {
             Logger.debug("NotificationListener", "call notification removed")
             Logger.debug("NotificationListener", "removed key = ${sbn.key}")
             Logger.debug("NotificationListener", "removed callType = $callType")
-            Logger.debug("NotificationListener", "removed person = $callerName")
-            Logger.debug("NotificationListener", "removed title = $title")
+//            Logger.debug("NotificationListener", "removed person = $callerName")
+//            Logger.debug("NotificationListener", "removed title = $title")
 
 
             OngoingCall.callNotifications.removeIf { it.key == sbn.key }

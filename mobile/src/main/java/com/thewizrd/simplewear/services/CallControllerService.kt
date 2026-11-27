@@ -756,7 +756,7 @@ class CallControllerService : LifecycleService(), MessageClient.OnMessageReceive
     }
 
     private fun getContactName(phoneNo: String? = null): String? {
-        Logger.debug(TAG, "Contact name: $phoneNo")
+        Logger.debug(TAG, "Contact name present: ${!phoneNo.isNullOrEmpty()}")
 
         return phoneNo
     }

@@ -10,6 +10,7 @@ import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertisingSetCallback
 import android.bluetooth.le.AdvertisingSetParameters
 import android.content.Intent
+import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
@@ -22,7 +23,11 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.TaskCompletionSource
+import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityInfo
+import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
@@ -69,6 +74,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.tasks.await
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import com.thewizrd.shared_resources.R as sharedRes
 
@@ -400,6 +406,61 @@ class WearableDataListenerService : WearableListenerService() {
         }
     }
 
+    override fun onChannelOpened(channel: ChannelClient.Channel) {
+        Logger.debug(TAG, "onChannelOpened - path: ${channel.path}")
+
+        if (channel.path.startsWith(WearableHelper.DebugLogsPath + "/")) {
+            runCatching {
+                val fileName = channel.path.removePrefix(WearableHelper.DebugLogsPath + "/")
+                val logsDirectory =
+                    File(applicationContext.getExternalFilesDir(null).toString() + "/logs")
+                val file = File(logsDirectory, fileName)
+
+                if (file.exists()) {
+                    val channelClient = Wearable.getChannelClient(applicationContext)
+                    channelClient.sendFile(channel, Uri.fromFile(file))
+                } else {
+                    Wearable.getChannelClient(applicationContext).close(channel)
+                }
+            }.onFailure {
+                Logger.error(TAG, it, "Error transferring file; path - ${channel.path}")
+
+                runCatching {
+                    Wearable.getChannelClient(applicationContext).close(channel)
+                }
+            }
+        }
+    }
+
+    override fun onRequest(nodeId: String, path: String, request: ByteArray): Task<ByteArray?> {
+        if (path == WearableHelper.DebugLogsPath) {
+            val tcs = TaskCompletionSource<ByteArray?>()
+
+            appLib.appScope.launch(Dispatchers.Default) {
+                try {
+                    val logsDirectory =
+                        File(applicationContext.getExternalFilesDir(null).toString() + "/logs")
+                    val logFiles = logsDirectory.listFiles()
+
+                    if (logFiles != null && logFiles.isNotEmpty()) {
+                        logFiles.sortByDescending { it.name }
+                        val logs =
+                            logFiles.joinToString(separator = ",") { "${it.name}:${it.length()}" }
+                        tcs.setResult(logs.stringToBytes())
+                    } else {
+                        tcs.setResult(null)
+                    }
+                } catch (e: Exception) {
+                    tcs.setException(e)
+                }
+            }
+
+            return tcs.task
+        }
+
+        return Tasks.forResult(null)
+    }
+
     @SuppressLint("MissingPermission")
     private fun startBTDiscovery() {
         val btService = applicationContext.getSystemService(BluetoothManager::class.java)
@@ -499,6 +560,15 @@ class WearableDataListenerService : WearableListenerService() {
                         if (dataMap.containsKey(WearableHelper.KEY_ICON)) {
                             val loadIcons = dataMap.getBoolean(WearableHelper.KEY_ICON)
                             Settings.setLoadAppIcons(loadIcons)
+                        }
+                    }
+                } else if (item.uri.path == WearableHelper.DebugLoggingPath) {
+                    runCatching {
+                        val dataMap = DataMapItem.fromDataItem(item).dataMap
+                        if (dataMap.containsKey(WearableHelper.KEY_DEBUG_MODE_ENABLED)) {
+                            val debugModeEnabled =
+                                dataMap.getBoolean(WearableHelper.KEY_DEBUG_MODE_ENABLED)
+                            Logger.enableDebugLogger(applicationContext, debugModeEnabled)
                         }
                     }
                 }

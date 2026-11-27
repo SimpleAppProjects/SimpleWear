@@ -68,4 +68,15 @@
     <string name="label_home">Home</string>
     <string name="label_recents">Recents</string>
 
+    <!-- Media Actions -->
+    <string name="label_favorite">Favorite</string>
+    <string name="label_favorited">Favorited</string>
+    <string name="label_thumbsup">Liked</string>
+    <string name="label_thumbsdown">Disliked</string>
+    <string name="label_thumbs_unrated">Liked</string>
+    <string name="label_repeat">Repeat</string>
+    <string name="label_repeatone">Repeat One</string>
+    <string name="label_repeatall">Repeat All</string>
+    <string name="label_stop">Stop</string>
+
 </resources>
