@@ -326,15 +326,16 @@ class WearLogsModalBottomSheet : BaseLogsModalBottomSheet() {
     private fun showProgressView(show: Boolean) {
         binding.progressContainer.isVisible = show
         binding.recyclerView.isGone = show
-        binding.noLogsText.isGone = show
 
         if (show) {
+            binding.noLogsText.isGone = true
             binding.errorText.isGone = true
         }
     }
 
     private fun showError(message: String) {
         showProgressView(false)
+        binding.recyclerView.isGone = true
         binding.errorText.isVisible = true
         binding.errorText.text = message
     }
@@ -389,6 +390,7 @@ class WearLogsModalBottomSheet : BaseLogsModalBottomSheet() {
                     return@withContext
                 }
 
+                binding.noLogsText.isGone = true
                 adapter.submitList(logFileArr)
             }
         }
