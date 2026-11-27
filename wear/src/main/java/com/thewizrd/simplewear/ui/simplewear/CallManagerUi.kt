@@ -380,14 +380,14 @@ private fun CallManagerUi(
 
     var showMenuDialog by remember { mutableStateOf(false) }
 
+    val gestureConfig = rememberOneHandedGestureConfiguration(
+        action = OneHandedGestureAction.Primary
+    )
+    val indicatorState = remember { OneHandedGestureClickIndicatorState() }
+
     val coroutineScope = rememberCoroutineScope()
 
     Box(modifier = modifier.fillMaxSize()) {
-        val gestureConfig = rememberOneHandedGestureConfiguration(
-            action = OneHandedGestureAction.Primary
-        )
-        val indicatorState = remember { OneHandedGestureClickIndicatorState() }
-
         if (uiState.callerBitmap?.bitmap != null) {
             val colorScheme = MaterialTheme.colorScheme
             Image(
