@@ -443,6 +443,10 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
         }
         binding.alarmsPref.isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+        binding.debugLogsPref.setOnClickListener {
+            binding.debugLogsToggle.toggle()
+        }
+
         binding.debugLogsToggle.isChecked = Logger.isDebugLoggerEnabled()
         binding.debugLogsToggle.setOnCheckedChangeListener { v, isChecked ->
             Logger.enableDebugLogger(v.context, isChecked)
@@ -893,11 +897,17 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
         val logsPreferences =
             parent.children.filter { it.tag == "logs" && it.isVisible }.toList()
 
-        val preferenceCornersAction: (Int, View) -> Unit = { index, view ->
+        updateRoundedBackground(permissionsPreferences)
+        updateRoundedBackground(settingsPreferences)
+        updateRoundedBackground(logsPreferences)
+    }
+
+    private fun updateRoundedBackground(preferences: List<View>) {
+        preferences.forEachIndexed { index, view ->
             val cornerType = when {
-                permissionsPreferences.size <= 1 -> CORNERS_FULL
+                preferences.size <= 1 -> CORNERS_FULL
                 index == 0 -> CORNERS_TOP
-                index == permissionsPreferences.size - 1 -> CORNERS_BOTTOM
+                index == preferences.size - 1 -> CORNERS_BOTTOM
                 else -> CORNERS_CENTER
             }
 
@@ -908,9 +918,5 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
                 CORNERS_CENTER -> view.setBackgroundResource(commonRes.drawable.preference_round_background_center)
             }
         }
-
-        permissionsPreferences.forEachIndexed(preferenceCornersAction)
-        settingsPreferences.forEachIndexed(preferenceCornersAction)
-        logsPreferences.forEachIndexed(preferenceCornersAction)
     }
 }
