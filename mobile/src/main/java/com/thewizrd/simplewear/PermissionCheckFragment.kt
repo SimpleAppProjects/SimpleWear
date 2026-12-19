@@ -296,11 +296,7 @@ class PermissionCheckFragment : LifecycleAwareFragment() {
                 requestUninstall()
             } else {
                 // Deactivate device admin
-                val mDPM =
-                    requireContext().getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-                val mScreenLockAdmin =
-                    ComponentName(requireContext(), ScreenLockAdminReceiver::class.java)
-                mDPM.removeActiveAdmin(mScreenLockAdmin)
+                deActivateDeviceAdmin(requireContext())
                 requestUninstall()
             }
         }

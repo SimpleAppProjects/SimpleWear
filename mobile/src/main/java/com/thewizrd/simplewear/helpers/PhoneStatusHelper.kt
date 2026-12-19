@@ -337,6 +337,13 @@ object PhoneStatusHelper {
         val mScreenLockAdmin =
             ComponentName(context.applicationContext, ScreenLockAdminReceiver::class.java)
         mDPM.removeActiveAdmin(mScreenLockAdmin)
+        // Clear device owner if it was somehow set
+        runCatching {
+            val packageName = context.packageName
+            if (mDPM.isDeviceOwnerApp(packageName)) {
+                mDPM.clearDeviceOwnerApp(packageName)
+            }
+        }
     }
 
     fun lockScreen(context: Context): ActionStatus {
