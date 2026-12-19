@@ -1080,11 +1080,41 @@ object PhoneStatusHelper {
     }
 
     fun isBatterySaverEnabled(context: Context): Boolean {
+        // Xiaomi devices
+        if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
+            val state = Settings.System.getInt(context.contentResolver, "POWER_SAVE_MODE_OPEN", -1)
+            if (state != -1) return state == 1
+        }
+
+        // Default
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         return powerManager.isPowerSaveMode
     }
 
     fun setBatterySaverEnabled(context: Context, enable: Boolean): ActionStatus {
+        // Xiaomi devices
+        if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
+            return if (isWriteSystemSettingsPermissionEnabled(context)) {
+                try {
+                    val success = Settings.System.putInt(
+                        context.contentResolver, "POWER_SAVE_MODE_OPEN", if (enable) 1 else 0
+                    )
+
+                    if (success) {
+                        ActionStatus.SUCCESS
+                    } else {
+                        ActionStatus.FAILURE
+                    }
+                } catch (e: SecurityException) {
+                    Logger.writeLine(Log.ERROR, e)
+                    ActionStatus.PERMISSION_DENIED
+                }
+            } else {
+                ActionStatus.PERMISSION_DENIED
+            }
+        }
+
+        // Default
         return if (checkSecureSettingsPermission(context)) {
             try {
                 val success = Settings.Global.putInt(
