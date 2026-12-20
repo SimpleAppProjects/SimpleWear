@@ -12,7 +12,7 @@ android {
         //noinspection ExpiredTargetSdkVersion
         targetSdk 28
         // NOTE: update SUPPORTED_VERSION_CODE if needed
-        versionCode 1040001
+        versionCode 1040002
         versionName "1.4.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
