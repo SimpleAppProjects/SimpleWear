@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name_settings">Paramètres de SimpleWear</string>
     <string name="permission_title_bgopts">"Autoriser l'accès en arrière-plan"</string>
     <string name="message_bgopts_disabled">"Nécessaire pour exécuter correctement les actions en arrière-plan"</string>
     <string name="message_bgopts_enabled">"Accès en arrière-plan activé"</string>

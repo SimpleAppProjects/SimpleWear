@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name_settings">Configuración de SimpleWear</string>
     <string name="permission_title_bgopts">"Permitir acceso en segundo plano"</string>
     <string name="message_bgopts_disabled">"Necesario para ejecutar las acciones correctamente en segundo plano"</string>
     <string name="message_bgopts_enabled">"Acceso en segundo plano habilitado"</string>

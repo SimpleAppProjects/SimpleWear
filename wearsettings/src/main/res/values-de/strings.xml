@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name_settings">SimpleWear-Einstellungen</string>
     <string name="permission_title_bgopts">"Hintergrundzugriff zulassen"</string>
     <string name="message_bgopts_disabled">"Erforderlich, um Aktionen im Hintergrund ordnungsgemäß auszuführen"</string>
     <string name="message_bgopts_enabled">"Hintergrundzugriff aktiviert"</string>
