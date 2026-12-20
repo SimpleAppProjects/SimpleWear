@@ -24,7 +24,7 @@ Allows the application to lock your phone from your WearOS device.
 
 ### Do not Disturb access
 
-Allows the application to change the do not disturb state on your phone.
+Allows the application to change the Do not Disturb (DND) state on your phone.
 
 ### Notification access
 

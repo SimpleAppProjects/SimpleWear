@@ -8,13 +8,19 @@ permalink: /settings-helper
 
 Companion app for SimpleWear
 
-Latest version: [SimpleWear Settings v1.4.0]({{
+Latest version: [SimpleWear Settings v1.4.1]({{
+site.github.repository_url}}/releases/download/v1.18.0_beta2/wearsettings-release-1.4.1.apk)
+
+Previous version: [SimpleWear Settings v1.4.0]({{
 site.github.repository_url}}/releases/download/v1.17.0_release/wearsettings-release-1.4.0.apk)
 
-Previous version: [SimpleWear Settings v1.3.1]({{
-site.github.repository_url}}/releases/download/v1.16.1_release/wearsettings-release-1.3.1.apk)
+## Installation Instructions
 
-## WiFi and Location Toggle
+* If on Android 14 and newer, follow the instructions [HERE](./install-instructions) to install the
+  Settings Helper apk if you cannot install it through the normal process
+* For other Android version, install the apk as normal
+
+## Wi-Fi and Location Toggle
 
 NOTE: As of Android 10 (or Q), non-system apps are no longer allowed to toggle Wi-Fi on or off. This helper app is needed in order to allow SimpleWear to toggle Wi-Fi. The helper app is built for an older version of Android which allows it to be able to toggle Wi-Fi.
 
@@ -34,3 +40,9 @@ the instructions in app to start.
 As of Android 13 (or T), non-system apps are no longer allowed to toggle Bluetooth on or off. This
 helper app is needed in order to allow SimpleWear to toggle Bluetooth. The helper app is built for
 an older version of Android which allows it to be able to toggle Bluetooth.
+
+## Do not Disturb
+
+As of Android 15 (or V), apps targeting Android 15 can no longer change the Do Not Disturb (DND)
+state or policy. The helper app is built for an older version of Android which allows it to still
+be able to toggle the DND state.

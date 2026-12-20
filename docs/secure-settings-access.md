@@ -6,14 +6,25 @@ permalink: /secure-settings-access
 
 # Enable WRITE_SECURE_SETTINGS permission
 
-In order for SimpleWear to change **location** settings without root access, it needs the WRITE_SECURE_SETTINGS permission. As this is a system permission, it cannot be requested in app and has to be enabled manually. Please use the following tools to enable the permission.
+In order for SimpleWear to change **location**, **NFC** and other **system settings** without root
+access, it needs the WRITE_SECURE_SETTINGS permission. As this is a system permission, it cannot be
+requested in app and has to be enabled manually. Please use the following tools to enable the
+permission.
 
 ### **Windows**
-1. **Download the ZIP file**
 
-    Download the ZIP file [here]({{ site.github.repository_url}}/releases/download/v1.9.0_r0/SettingsEnabler.zip), and unzip it to a folder on your computer.
+1. **Download ADB (SDK Platform Tools)**
 
-2. **Enable USB Debugging**
+   Download [SDK Platform-Tools for Windows](https://developer.android.com/studio/releases/platform-tools.html),
+   and extract the .zip file to a folder on your computer.
+
+2. **Download the ZIP file**
+
+   Download the ZIP file [here]({{
+   site.github.repository_url}}/releases/download/v1.18.0_beta2/SettingsEnabler-v2.zip), and unzip
+   it to the same folder as above.
+
+3. **Enable USB Debugging**
 
     Enable **Developer Options**. Go to the system **Settings** app. In the **About Phone** section, find the **Build Number** option. Tap **7 times** on the **Build Number** option to enable Developer Options.
 
@@ -21,13 +32,14 @@ In order for SimpleWear to change **location** settings without root access, it 
 
     In **Developer Options**, enable **USB Debugging**. Once it is enabled, connect your device to your computer via USB. If a popup appears asking to enable **USB Debugging**, click **Allow**.
 
-3. **Run the tool**
+4. **Run the tool**
 
     Once your device is connected, find the folder where you extracted the .zip file.
 
-    Double click the _**run.bat**_ file to run the tool.
+   Double click the _**run.bat**_ file to run the tool and select the option to grant the
+   permission.
 
-4. **All done!**
+5. **All done!**
 
     You should now have the required permissions. Restart the SimpleWear app on your phone to verify if the permission was enabled.
 
