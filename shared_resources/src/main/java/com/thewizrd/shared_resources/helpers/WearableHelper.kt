@@ -27,7 +27,7 @@ object WearableHelper {
     const val PACKAGE_NAME = "com.thewizrd.simplewear"
     private const val PLAY_STORE_APP_URI = "market://details?id=$PACKAGE_NAME"
 
-    private const val SUPPORTED_VERSION_CODE: Long = 361917010
+    private const val SUPPORTED_VERSION_CODE: Long = 371918030
 
     fun getPlayStoreURI(): Uri = PLAY_STORE_APP_URI.toUri()
 
