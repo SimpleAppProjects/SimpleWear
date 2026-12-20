@@ -5,4 +5,10 @@
     <string name="permission_bt_disabled">"Autorisation Bluetooth désactivée"</string>
     <string name="permission_dnd_enabled">"Accès Ne pas déranger activé"</string>
     <string name="permission_dnd_disabled">"Accès Ne pas déranger désactivé. Veuillez cliquer pour autoriser la modification du paramètre Ne pas déranger depuis votre appareil WearOS"</string>
+    <string name="title_logs">"Journaux"</string>
+    <string name="message_no_logs">"Aucun journal trouvé"</string>
+    <string name="preference_title_debuglogs">"Journaux de débogage"</string>
+    <string name="preference_summary_debuglogs">"Activer la journalisation de débogage sur la console et dans un fichier"</string>
+    <string name="preference_title_phonelogs">"Enregistrer les journaux"</string>
+    <string name="preference_summary_phonelogs">"Enregistrer les journaux dans l'espace de stockage"</string>
 </resources>

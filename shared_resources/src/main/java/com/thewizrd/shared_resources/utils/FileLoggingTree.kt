@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.thewizrd.shared_resources.BuildConfig
-import com.thewizrd.shared_resources.utils.Logger.DEBUG_MODE_ENABLED
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -48,7 +47,7 @@ class FileLoggingTree(context: Context) : Timber.Tree(), Closeable {
     }
 
     override fun isLoggable(tag: String?, priority: Int): Boolean {
-        return if (BuildConfig.DEBUG || DEBUG_MODE_ENABLED) {
+        return if (BuildConfig.DEBUG || Logger.isDebugLoggerEnabled()) {
             true
         } else {
             priority > Log.DEBUG

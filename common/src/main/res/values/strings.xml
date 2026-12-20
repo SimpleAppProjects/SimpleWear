@@ -6,4 +6,11 @@
 
     <string name="permission_dnd_enabled">Do not Disturb access enabled</string>
     <string name="permission_dnd_disabled">Do not Disturb access disabled. Please click to enable changing Do not Disturb setting from your WearOS device</string>
+
+    <string name="title_logs">Logs</string>
+    <string name="message_no_logs">No logs found</string>
+    <string name="preference_title_debuglogs">Debug Logs</string>
+    <string name="preference_summary_debuglogs">Enable debug logging to console and file</string>
+    <string name="preference_title_phonelogs">Save Logs</string>
+    <string name="preference_summary_phonelogs">Save logs to storage</string>
 </resources>

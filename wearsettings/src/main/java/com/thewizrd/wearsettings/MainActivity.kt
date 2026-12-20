@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.ColorInt
@@ -27,6 +28,7 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.thewizrd.common.LogsModalBottomSheet
 import com.thewizrd.shared_resources.utils.Logger
 import com.thewizrd.wearsettings.actions.checkSecureSettingsPermission
 import com.thewizrd.wearsettings.databinding.ActivityMainBinding
@@ -187,6 +189,24 @@ class MainActivity : AppCompatActivity(), Shizuku.OnRequestPermissionResultListe
         }
 
         Shizuku.addRequestPermissionResultListener(this)
+
+        binding.debugLogsPref.isEnabled = !BuildConfig.DEBUG
+        binding.debugLogsPref.children.forEach {
+            it.isEnabled = !BuildConfig.DEBUG
+        }
+        binding.debugLogsPref.setOnClickListener {
+            binding.debugLogsToggle.toggle()
+        }
+
+        binding.debugLogsToggle.isChecked = Logger.isDebugLoggerEnabled()
+        binding.debugLogsToggle.setOnCheckedChangeListener { v, isChecked ->
+            Logger.enableDebugLogger(v.context, isChecked)
+        }
+
+        binding.phoneLogsPref.setOnClickListener {
+            val modalBottomSheet = LogsModalBottomSheet()
+            modalBottomSheet.show(supportFragmentManager, LogsModalBottomSheet.TAG)
+        }
     }
 
     private fun showShizukuInstallDialog() {
@@ -217,6 +237,9 @@ class MainActivity : AppCompatActivity(), Shizuku.OnRequestPermissionResultListe
             updateSecureSettingsPref(checkSecureSettingsPermission(this@MainActivity) || rootEnabled || shizukuState == ShizukuState.RUNNING)
             updateRootAccessPref(rootEnabled)
             updateShizukuPref(shizukuState)
+
+            val debugLoggingEnabled = Logger.isDebugLoggerEnabled()
+            binding.phoneLogsPref.isEnabled = debugLoggingEnabled
         }
     }
 
@@ -364,29 +387,27 @@ class MainActivity : AppCompatActivity(), Shizuku.OnRequestPermissionResultListe
     private fun updateRoundedBackground(parent: ViewGroup) {
         val permissionsPreferences =
             parent.children.filter { it.tag == "permissions" && it.isVisible }.toList()
+        val logsPreferences =
+            parent.children.filter { it.tag == "logs" && it.isVisible }.toList()
 
-        permissionsPreferences.forEachIndexed { index, view ->
+        updateRoundedBackground(permissionsPreferences)
+        updateRoundedBackground(logsPreferences)
+    }
+
+    private fun updateRoundedBackground(preferences: List<View>) {
+        preferences.forEachIndexed { index, view ->
             val cornerType = when {
-                permissionsPreferences.size <= 1 -> CORNERS_FULL
+                preferences.size <= 1 -> CORNERS_FULL
                 index == 0 -> CORNERS_TOP
-                index == permissionsPreferences.size - 1 -> CORNERS_BOTTOM
+                index == preferences.size - 1 -> CORNERS_BOTTOM
                 else -> CORNERS_CENTER
             }
 
             when (cornerType) {
-                CORNERS_FULL -> view.setBackgroundResource(
-                    R.drawable.preference_round_background
-                )
-
-                CORNERS_TOP -> view.setBackgroundResource(
-                    R.drawable.preference_round_background_top
-                )
-
-                CORNERS_BOTTOM -> view.setBackgroundResource(
-                    R.drawable.preference_round_background_bottom
-                )
-
-                CORNERS_CENTER -> view.setBackgroundResource(R.drawable.preference_round_background_center)
+                CORNERS_FULL -> view.setBackgroundResource(commonRes.drawable.preference_round_background)
+                CORNERS_TOP -> view.setBackgroundResource(commonRes.drawable.preference_round_background_top)
+                CORNERS_BOTTOM -> view.setBackgroundResource(commonRes.drawable.preference_round_background_bottom)
+                CORNERS_CENTER -> view.setBackgroundResource(commonRes.drawable.preference_round_background_center)
             }
         }
     }

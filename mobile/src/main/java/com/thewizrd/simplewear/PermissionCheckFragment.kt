@@ -44,6 +44,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.thewizrd.common.LogsModalBottomSheet
 import com.thewizrd.shared_resources.helpers.WearSettingsHelper
 import com.thewizrd.shared_resources.helpers.WearableHelper
 import com.thewizrd.shared_resources.lifecycle.LifecycleAwareFragment

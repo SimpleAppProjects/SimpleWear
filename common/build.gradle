@@ -23,6 +23,12 @@ android {
         }
     }
 
+    buildFeatures {
+        dataBinding true
+        viewBinding true
+        resValues true
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -46,5 +52,6 @@ dependencies {
     implementation libs.appcompat
     implementation libs.core.ktx
     implementation libs.core.splashscreen
+    implementation libs.androidx.documentfile
     implementation libs.material
 }

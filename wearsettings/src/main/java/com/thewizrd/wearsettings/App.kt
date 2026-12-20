@@ -13,7 +13,6 @@ import com.thewizrd.shared_resources.SharedModule
 import com.thewizrd.shared_resources.appLib
 import com.thewizrd.shared_resources.helpers.AppState
 import com.thewizrd.shared_resources.sharedDeps
-import com.thewizrd.shared_resources.utils.FileLoggingTree
 import com.thewizrd.shared_resources.utils.Logger
 import kotlinx.coroutines.cancel
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -42,10 +41,6 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
 
         sharedDeps = object : SharedModule() {
             override val context = appLib.context // keep same context as applib
-        }
-
-        if (!BuildConfig.DEBUG) {
-            Logger.registerLogger(FileLoggingTree(applicationContext))
         }
 
         DynamicColors.applyToActivitiesIfAvailable(this)

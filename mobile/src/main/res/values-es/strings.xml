@@ -58,12 +58,6 @@
     <string name="prompt_no_actions_scheduled">"No hay acciones programadas"</string>
     <string name="preference_title_wearsettings_v29">"WiFi, NFC, ubicación y datos móviles"</string>
     <string name="preference_title_wearsettings_v33">"WiFi, NFC, Bluetooth, ubicación y datos móviles"</string>
-    <string name="title_logs">"Registros"</string>
-    <string name="message_no_logs">"No se han encontrado registros"</string>
-    <string name="preference_title_debuglogs">"Registros de depuración"</string>
-    <string name="preference_summary_debuglogs">"Activar el registro de depuración en la consola y en un archivo"</string>
-    <string name="preference_title_phonelogs">"Guardar registros"</string>
-    <string name="preference_summary_phonelogs">"Guardar los registros en el almacenamiento"</string>
     <string name="preference_title_wearlogs">"Guardar registros de WearOS"</string>
     <string name="preference_summary_wearlogs">"Guardar los registros del reloj en el dispositivo de almacenamiento"</string>
     <string name="message_connecting">"Conectando…"</string>

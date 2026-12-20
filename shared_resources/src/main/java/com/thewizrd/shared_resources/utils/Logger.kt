@@ -1,7 +1,9 @@
 package com.thewizrd.shared_resources.utils
 
 import android.content.Context
+import android.preference.PreferenceManager
 import android.util.Log
+import androidx.core.content.edit
 import com.thewizrd.shared_resources.BuildConfig
 import com.thewizrd.shared_resources.appLib
 import kotlinx.coroutines.Dispatchers
@@ -10,25 +12,30 @@ import timber.log.Timber
 import timber.log.Timber.DebugTree
 
 object Logger {
-    @JvmStatic
-    internal var DEBUG_MODE_ENABLED = false
+    private var DEBUG_MODE_ENABLED = false
 
     @JvmStatic
     fun init(context: Context) {
         if (BuildConfig.DEBUG) {
+            DEBUG_MODE_ENABLED = true
             Timber.plant(DebugTree())
             Timber.plant(FileLoggingTree(context.applicationContext))
         } else {
+            DEBUG_MODE_ENABLED = getDebugLoggerSetting(context)
+            if (DEBUG_MODE_ENABLED) {
+                Timber.plant(FileLoggingTree(context.applicationContext))
+            }
             cleanupLogs(context.applicationContext)
         }
     }
 
     fun isDebugLoggerEnabled(): Boolean {
-        return Timber.forest().any { it is FileLoggingTree }
+        return DEBUG_MODE_ENABLED
     }
 
     fun enableDebugLogger(context: Context, enable: Boolean) {
         DEBUG_MODE_ENABLED = enable
+        persistDebugLoggerSetting(context, enable)
 
         if (enable) {
             if (!Timber.forest().any { it is FileLoggingTree }) {
@@ -51,6 +58,22 @@ object Logger {
     @JvmStatic
     fun shutdown() {
         Timber.uprootAll()
+    }
+
+    private fun getDebugLoggerSetting(context: Context): Boolean {
+        return runCatching {
+            PreferenceManager.getDefaultSharedPreferences(context).run {
+                getBoolean("DEBUG_MODE_ENABLED", DEBUG_MODE_ENABLED)
+            }
+        }.getOrDefault(DEBUG_MODE_ENABLED)
+    }
+
+    private fun persistDebugLoggerSetting(context: Context, enable: Boolean) {
+        runCatching {
+            PreferenceManager.getDefaultSharedPreferences(context).edit {
+                putBoolean("DEBUG_MODE_ENABLED", enable)
+            }
+        }
     }
 
     @JvmStatic

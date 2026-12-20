@@ -20,6 +20,7 @@ annotation_version = "1.11.0"
 appcompat_version = "1.8.0"
 constraintlayout_version = "2.2.2"
 core_version = "1.20.0"
+documentfile_version = "1.1.0"
 fragment_version = "1.9.2"
 lifecycle_version = "2.11.1"
 preference_version = '1.2.1'
@@ -83,6 +84,7 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile_version" }
 wear-tiles-tooling-preview = { module = "androidx.wear.tiles:tiles-tooling-preview", version.ref = "wear_tiles_version" }
 androidx-watchface-complications-data = { module = "androidx.wear.watchface:watchface-complications-data", version.ref = "wear_watchface_version" }
 refine-annotation = { module = "dev.rikka.tools.refine:annotation", version.ref = "refine_version" }
